@@ -80,6 +80,15 @@ footer{background:#102e52;color:#dce8f5;padding:28px 18px;text-align:center}foot
  <form id="authForm" class="form-grid"><div class="field full"><label>Full name</label><input name="name" id="authName" placeholder="Your name"></div><div class="field full"><label>Email</label><input name="email" type="email" required placeholder="you@example.com"></div><div class="field full"><label>Password</label><input name="password" type="password" required minlength="4"></div><div class="field full" id="roleField"><label>Account type</label><select name="role"><option>Student</option><option>Teacher</option><option>Parent</option><option>Administrator</option></select></div><div class="field full"><button class="btn" id="authSubmit">Continue</button></div></form><p class="muted" id="authSwitch">Already registered? <a href="#" onclick="openAuth('login');return false">Sign in</a></p><div id="authMsg"></div></div></div>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+ 
+const SUPABASE_URL = "https://vvxinuwwixahymjarjwy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_n9iHr4Jb8DdohLeFSbM_NQ_bEI06cad";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 const courses=[
  {name:"English Language",group:"Open language course",desc:"Grammar, vocabulary, reading, writing, speaking and listening.",icon:"🇬🇧"},
  {name:"Kiswahili Language",group:"Open language course",desc:"Sarufi, msamiati, kusoma, kuandika, kusikiliza na kuzungumza.",icon:"🇰🇪"},
