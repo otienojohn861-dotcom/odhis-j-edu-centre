@@ -104,7 +104,74 @@ function populateCourses(){const opts=courses.map(c=>`<option>${c.name}</option>
 function openAuth(mode){authMode=mode;$("#authTitle").textContent=mode==="login"?"Sign in":"Create your account";$("#authSubmit").textContent=mode==="login"?"Sign in":"Register";$("#authName").required=mode==="register";$("#authName").parentElement.classList.toggle("hidden",mode==="login");$("#roleField").classList.toggle("hidden",mode==="login");$("#authSwitch").innerHTML=mode==="login"?'New here? <a href="#" onclick="openAuth(\\'register\\');return false">Create an account</a>':'Already registered? <a href="#" onclick="openAuth(\\'login\\');return false">Sign in</a>';$("#authMsg").innerHTML="";$("#authModal").classList.remove("hidden")}
 function closeAuth(){$("#authModal").classList.add("hidden")}
 $("#loginBtn").onclick=()=>current?showPage("portal"):openAuth("login");
-$("#authForm").onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));let users=get("users",[]);if(authMode==="register"){if(users.some(u=>u.email===d.email)){ $("#authMsg").innerHTML='<p class="warning">An account with this email already exists.</p>';return}const user={name:d.name,email:d.email,password:d.password,role:d.role};users.push(user);set("users",users);current={name:user.name,email:user.email,role:user.role};}else{const user=users.find(u=>u.email===d.email&&u.password===d.password);if(!user){$("#authMsg").innerHTML='<p class="warning">Account not found. Check your details or register.</p>';return}current={name:user.name,email:user.email,role:user.role};}set("user",current);closeAuth();updateHeader();showPage("portal")};
+
+$("#authForm").onsubmit = async (e) => {
+  e.preventDefault();
+
+  const d = Object.fromEntries(new FormData(e.target));
+  const msg = $("#authMsg");
+  const btn = $("#authSubmit");
+
+  btn.disabled = true;
+  btn.textContent = "Please wait...";
+  msg.textContent = "";
+
+  try {
+    if (authMode === "register") {
+      const { data, error } = await supabaseClient.auth.signUp({
+        email: d.email,
+        password: d.password,
+        options: {
+          data: { full_name: d.name }
+        }
+      });
+
+      if (error) throw error;
+
+      if (!data.session) {
+        msg.textContent =
+          "Registration successful! Check your email to confirm your account, then sign in.";
+        return;
+      }
+
+      msg.textContent = "Account created successfully!";
+    } else {
+      const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+          email: d.email,
+          password: d.password
+        });
+
+      if (error) throw error;
+
+      const { data: profile, error: profileError } =
+        await supabaseClient
+          .from("profiles")
+          .select("full_name, role")
+          .eq("id", data.user.id)
+          .single();
+
+      if (profileError) throw profileError;
+
+      current = {
+        name: profile.full_name,
+        email: data.user.email,
+        role: profile.role
+      };
+
+      set("user", current);
+      closeAuth();
+      updateHeader();
+      showPage("portal");
+    }
+  } catch (error) {
+    msg.textContent = error.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = authMode === "login" ? "Sign in" : "Register";
+  }
+};
+
 function updateHeader(){$("#loginBtn").textContent=current?`Hi, ${current.name.split(" ")[0]} · Sign out`:"Sign in / Register";$("#loginBtn").onclick=()=>{if(current){current=null;set("user",null);updateHeader();showPage("home")}else openAuth("login")}}
 function renderPortal(){if(!current){$("#portalContent").innerHTML='<div class="panel"><p>You are not signed in yet.</p><button class="btn" onclick="openAuth(\\'login\\')">Sign in</button></div>';return}const role=current.role;$("#portalContent").innerHTML=`<div class="panel"><div class="stats"><div class="statbox"><div class="stat">${role}</div><small>Account role</small></div><div class="statbox"><div class="stat">${get("classes",[]).length}</div><small>Published live classes</small></div><div class="statbox"><div class="stat">${get("resources",[]).length}</div><small>Learning resources</small></div><div class="statbox"><div class="stat">${get("assignments",[]).length}</div><small>Assignments</small></div></div><h2 style="margin-top:20px">Welcome, ${escapeHtml(current.name)}</h2><p class="muted">${role==="Parent"?"Follow your learner's learning updates.":role==="Teacher"||role==="Administrator"?"Use the teaching sections to publish classes, resources and assignments.":"Explore courses, join classes and complete assignments."}</p><button class="btn light" onclick="showPage('courses')">Browse courses</button></div>`}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
