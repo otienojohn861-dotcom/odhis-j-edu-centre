@@ -101,7 +101,29 @@ let current=get("user",null),authMode="login";
 function showPage(id){$$(".page").forEach(p=>p.classList.toggle("hidden",p.id!==id));$$("nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="portal")renderPortal();window.scrollTo({top:0,behavior:"smooth"})}
 $$("nav [data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 function populateCourses(){const opts=courses.map(c=>`<option>${c.name}</option>`).join("");$("#enrolCourse").innerHTML=opts;$$(".courseOptions").forEach(s=>s.innerHTML=opts);$("#courseGrid").innerHTML=courses.map(c=>`<article class="card"><div class="icon">${c.icon}</div><span class="tag">${c.group}</span><h3>${c.name}</h3><p class="muted">${c.desc}</p><button class="btn outline" onclick="document.querySelector('#enrolCourse').value='${c.name}';document.querySelector('#enrolForm').scrollIntoView({behavior:'smooth'})">Request enrolment</button></article>`).join("")}
-function openAuth(mode){authMode=mode;$("#authTitle").textContent=mode==="login"?"Sign in":"Create your account";$("#authSubmit").textContent=mode==="login"?"Sign in":"Register";$("#authName").required=mode==="register";$("#authName").parentElement.classList.toggle("hidden",mode==="login");$("#roleField").classList.toggle("hidden",mode==="login");$("#authSwitch").innerHTML=mode==="login"?'New here? <a href="#" onclick="openAuth(\\'register\\');return false">Create an account</a>':'Already registered? <a href="#" onclick="openAuth(\\'login\\');return false">Sign in</a>';$("#authMsg").innerHTML="";$("#authModal").classList.remove("hidden")}
+
+function openAuth(mode) {
+  authMode = mode;
+
+  $("#authTitle").textContent =
+    mode === "login" ? "Sign in" : "Create your account";
+
+  $("#authSubmit").textContent =
+    mode === "login" ? "Sign in" : "Register";
+
+  $("#authName").required = mode === "register";
+  $("#authName").parentElement.classList.toggle("hidden", mode === "login");
+  $("#roleField").classList.add("hidden");
+
+  $("#authSwitch").innerHTML =
+    mode === "login"
+      ? `New here? <a href="#" onclick="openAuth('register');return false">Create an account</a>`
+      : `Already registered? <a href="#" onclick="openAuth('login');return false">Sign in</a>`;
+
+  $("#authMsg").textContent = "";
+  $("#authModal").classList.remove("hidden");
+}
+
 function closeAuth(){$("#authModal").classList.add("hidden")}
 $("#loginBtn").onclick=()=>current?showPage("portal"):openAuth("login");
 
