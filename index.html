@@ -123,6 +123,25 @@ function openAuth(mode) {
   $("#authModal").classList.remove("hidden");
 }
 function closeAuth(){$("#authModal").classList.add("hidden")}
+ async function resetPassword() {
+  const email = document.querySelector('[name="email"]').value.trim();
+  const msg = document.querySelector("#authMsg");
+
+  if (!email) {
+    msg.textContent = "Please enter your email address first.";
+    return;
+  }
+
+  msg.textContent = "Sending password reset email...";
+
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: "https://otienojohn861-dotcom.github.io/odhis-j-edu-centre/"
+  });
+
+  msg.textContent = error
+    ? error.message
+    : "Password reset email sent. Check your inbox.";
+}
 $("#loginBtn").onclick=()=>current?showPage("portal"):openAuth("login");
 
 $("#authForm").onsubmit = async (e) => {
