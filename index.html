@@ -195,7 +195,36 @@ $("#authForm").onsubmit = async (e) => {
 };
 
 function updateHeader(){$("#loginBtn").textContent=current?`Hi, ${current.name.split(" ")[0]} · Sign out`:"Sign in / Register";$("#loginBtn").onclick=()=>{if(current){current=null;set("user",null);updateHeader();showPage("home")}else openAuth("login")}}
-function renderPortal(){if(!current){$("#portalContent").innerHTML='<div class="panel"><p>You are not signed in yet.</p><button class="btn" onclick="openAuth(\\'login\\')">Sign in</button></div>';return}const role=current.role;$("#portalContent").innerHTML=`<div class="panel"><div class="stats"><div class="statbox"><div class="stat">${role}</div><small>Account role</small></div><div class="statbox"><div class="stat">${get("classes",[]).length}</div><small>Published live classes</small></div><div class="statbox"><div class="stat">${get("resources",[]).length}</div><small>Learning resources</small></div><div class="statbox"><div class="stat">${get("assignments",[]).length}</div><small>Assignments</small></div></div><h2 style="margin-top:20px">Welcome, ${escapeHtml(current.name)}</h2><p class="muted">${role==="Parent"?"Follow your learner's learning updates.":role==="Teacher"||role==="Administrator"?"Use the teaching sections to publish classes, resources and assignments.":"Explore courses, join classes and complete assignments."}</p><button class="btn light" onclick="showPage('courses')">Browse courses</button></div>`}
+function renderPortal() {
+  if (!current) {
+    $("#portalContent").innerHTML = `
+      <div class="panel">
+        <p>You are not signed in yet.</p>
+        <button class="btn" onclick="openAuth('login')">Sign in</button>
+      </div>`;
+    return;
+  }
+
+  const role = String(current.role || "student").toLowerCase();
+
+  const roleMessage =
+    role === "parent" ? "Follow your learner's learning updates." :
+    role === "teacher" || role === "admin" ? "Use the teaching sections to publish classes, resources and assignments." :
+    "Explore courses, join classes and complete assignments.";
+
+  $("#portalContent").innerHTML = `
+    <div class="panel">
+      <div class="stats">
+        <div class="statbox"><div class="stat">${escapeHtml(role)}</div><small>Account role</small></div>
+        <div class="statbox"><div class="stat">${get("classes",[]).length}</div><small>Published live classes</small></div>
+        <div class="statbox"><div class="stat">${get("resources",[]).length}</div><small>Learning resources</small></div>
+        <div class="statbox"><div class="stat">${get("assignments",[]).length}</div><small>Assignments</small></div>
+      </div>
+      <h2 style="margin-top:20px">Welcome, ${escapeHtml(current.name || "Learner")}</h2>
+      <p class="muted">${roleMessage}</p>
+      <button class="btn light" onclick="showPage('courses')">Browse courses</button>
+    </div>`;
+}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function canManage(){
   return current && ["teacher","admin"].includes(
