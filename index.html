@@ -72,6 +72,146 @@ footer{background:#102e52;color:#dce8f5;padding:28px 18px;text-align:center}foot
  <div id="portalContent"><div class="panel"><p>Sign in or create an account to view your dashboard. Demo accounts are stored only in this browser.</p><button class="btn" onclick="openAuth('register')">Register now</button></div></div>
  <div class="panel"><h2>Assignments & quizzes</h2><p class="muted">Teachers can post work and learners can record a submission in this starter portal.</p><div id="assignmentList" class="list"></div>
  <form id="assignmentForm" class="form-grid"><div class="field"><label>Assignment title</label><input name="title" required></div><div class="field"><label>Course</label><select name="course" class="courseOptions"></select></div><div class="field full"><label>Instructions</label><textarea name="instructions"></textarea></div><div class="field full"><button class="btn">Post assignment</button></div></form></div>
+
+<!-- ODHIS J EDU CENTRE ACADEMIC MANAGEMENT -->
+
+<div class="panel">
+  <h2>📚 Academic Management</h2>
+  <p class="muted">Examinations, results and learner performance.</p>
+
+  <div class="stats">
+    <div class="statbox">
+      <div class="stat">📝</div>
+      <small>Examinations</small>
+    </div>
+    <div class="statbox">
+      <div class="stat">📊</div>
+      <small>Results</small>
+    </div>
+    <div class="statbox">
+      <div class="stat">📈</div>
+      <small>Performance Analysis</small>
+    </div>
+    <div class="statbox">
+      <div class="stat">📄</div>
+      <small>Report Cards</small>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE EXAMINATION -->
+<div id="examManagement" class="panel">
+  <h2>📝 Create Examination</h2>
+
+  <form id="examForm" class="form-grid">
+    <div class="field">
+      <label>Examination title</label>
+      <input name="title" required placeholder="e.g. End Term 1 Exam">
+    </div>
+
+    <div class="field">
+      <label>Subject</label>
+      <input name="subject" required placeholder="Mathematics">
+    </div>
+
+    <div class="field">
+      <label>Class / Grade</label>
+      <input name="class_level" required placeholder="Grade 7">
+    </div>
+
+    <div class="field">
+      <label>Examination date</label>
+      <input name="exam_date" type="date">
+    </div>
+
+    <div class="field">
+      <label>Total marks</label>
+      <input name="total_marks" type="number" min="1" value="100" required>
+    </div>
+
+    <div class="field full">
+      <label>Instructions</label>
+      <textarea name="instructions"></textarea>
+    </div>
+
+    <div class="field full">
+      <label>
+        <input type="checkbox" name="is_published" value="true">
+        Publish examination
+      </label>
+    </div>
+
+    <div class="field full">
+      <button class="btn">Save Examination</button>
+    </div>
+  </form>
+</div>
+
+<!-- EXAMINATION LIST -->
+<div class="panel">
+  <h2>Available Examinations</h2>
+  <div id="examList" class="list">
+    <p class="muted">Examinations will appear here.</p>
+  </div>
+</div>
+
+<!-- ENTER RESULTS -->
+<div id="resultManagement" class="panel">
+  <h2>📊 Enter Examination Results</h2>
+
+  <form id="resultForm" class="form-grid">
+    <div class="field full">
+      <label>Examination</label>
+      <select name="exam_id" id="resultExam" required>
+        <option value="">Select examination</option>
+      </select>
+    </div>
+
+    <div class="field full">
+      <label>Student ID (User UUID)</label>
+      <input name="student_id" required placeholder="Student UUID">
+    </div>
+
+    <div class="field">
+      <label>Marks obtained</label>
+      <input name="marks" type="number" min="0" step="0.01" required>
+    </div>
+
+    <div class="field full">
+      <label>Teacher's remarks</label>
+      <textarea name="remarks"></textarea>
+    </div>
+
+    <div class="field full">
+      <button class="btn">Save Results</button>
+    </div>
+  </form>
+</div>
+
+<!-- RESULTS -->
+<div class="panel">
+  <h2>📄 My Examination Results</h2>
+  <div id="myResults" class="list">
+    <p class="muted">Your published results will appear here.</p>
+  </div>
+</div>
+
+<!-- ACADEMIC ANALYSIS -->
+<div class="panel">
+  <h2>📈 Academic Performance Analysis</h2>
+  <div id="academicAnalysis">
+    <p class="muted">Performance analysis will appear here.</p>
+  </div>
+</div>
+
+<!-- REPORT CARDS -->
+<div class="panel">
+  <h2>📋 Academic Report Card</h2>
+  <div id="reportCard">
+    <p class="muted">Your academic report card will appear here.</p>
+  </div>
+</div>
+
 </section>
 </main>
 <footer><strong>ODHIS J EDU CENTRE</strong><p>Online learning for school learners and everyone willing to learn English and Kiswahili.</p><small>© <span id="year"></span> ODHIS J EDU CENTRE. All rights reserved.</small></footer>
