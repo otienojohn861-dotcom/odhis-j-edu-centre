@@ -382,6 +382,238 @@ function renderPortal() {
       <button class="btn light" onclick="showPage('courses')">Browse courses</button>
     </div>`;
 }
+ // ODHIS J EDU CENTRE - SUPABASE ACADEMIC MANAGEMENT
+
+function academicMessage(id, message) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = `<p class="muted">${escapeHtml(message)}</p>`;
+}
+
+async function loadAcademicData() {
+  if (!current) return;
+
+  const staff = canManage();
+  const examFormPanel = document.getElementById("examManagement");
+  const resultFormPanel = document.getElementById("resultManagement");
+
+  if (examFormPanel) examFormPanel.style.display = staff ? "" : "none";
+  if (resultFormPanel) resultFormPanel.style.display = staff ? "" : "none";
+
+  try {
+    const { data: exams, error: examError } = await supabaseClient
+      .from("exams")
+      .select("*")
+      .order("exam_date", { ascending: false });
+
+    if (examError) throw examError;
+
+    const examList = document.getElementById("examList");
+    if (examList) {
+      examList.innerHTML = exams.length
+        ? exams.map(exam => `
+          <div class="item">
+            <div>
+              <strong>${escapeHtml(exam.title)}</strong>
+              <small>
+                ${escapeHtml(exam.subject)} ·
+                ${escapeHtml(exam.class_level)} ·
+                ${escapeHtml(exam.exam_date || "Date not set")} ·
+                ${escapeHtml(exam.total_marks)} marks
+              </small>
+            </div>
+            <span class="tag">${exam.is_published ? "Published" : "Not published"}</span>
+          </div>
+        `).join("")
+        : '<p class="muted">No examinations are available yet.</p>';
+    }
+
+    const resultExam = document.getElementById("resultExam");
+    if (resultExam) {
+      resultExam.innerHTML =
+        '<option value="">Select examination</option>' +
+        exams.map(exam => `
+          <option value="${escapeHtml(exam.id)}">
+            ${escapeHtml(exam.title)} - ${escapeHtml(exam.subject)}
+          </option>
+        `).join("");
+    }
+
+    let resultsQuery = supabaseClient
+      .from("exam_results")
+      .select("id, student_id, marks, remarks, created_at, exams(title, subject, class_level, total_marks)")
+      .order("created_at", { ascending: false });
+
+    if (!staff) {
+      const { data: authData, error: authError } =
+        await supabaseClient.auth.getUser();
+
+      if (authError) throw authError;
+      if (!authData.user) throw new Error("Please sign in again.");
+
+      resultsQuery = resultsQuery.eq("student_id", authData.user.id);
+    }
+
+    const { data: results, error: resultsError } = await resultsQuery;
+    if (resultsError) throw resultsError;
+
+    const myResults = document.getElementById("myResults");
+    const reportCard = document.getElementById("reportCard");
+
+    const resultRows = results.map(result => {
+      const exam = Array.isArray(result.exams)
+        ? result.exams[0]
+        : result.exams;
+
+      const total = Number(exam?.total_marks || 0);
+      const percentage = total > 0
+        ? (Number(result.marks) / total * 100).toFixed(1)
+        : "N/A";
+
+      return { result, exam, percentage };
+    });
+
+    const resultHTML = resultRows.length
+      ? resultRows.map(row => `
+        <div class="item">
+          <div>
+            <strong>${escapeHtml(row.exam?.title || "Examination")}</strong>
+            <small>
+              ${escapeHtml(row.exam?.subject || "Subject")} ·
+              ${escapeHtml(row.result.marks)} /
+              ${escapeHtml(row.exam?.total_marks || "N/A")} marks ·
+              ${escapeHtml(row.percentage)}%
+            </small>
+            <small>${escapeHtml(row.result.remarks || "No teacher remarks")}</small>
+          </div>
+        </div>
+      `).join("")
+      : '<p class="muted">No examination results are available yet.</p>';
+
+    if (myResults) myResults.innerHTML = resultHTML;
+    if (reportCard) reportCard.innerHTML = resultHTML;
+
+    const analysis = document.getElementById("academicAnalysis");
+    if (analysis) {
+      if (resultRows.length) {
+        const percentages = resultRows
+          .map(row => Number(row.percentage))
+          .filter(value => Number.isFinite(value));
+
+        const average = percentages.length
+          ? (percentages.reduce((a, b) => a + b, 0) / percentages.length).toFixed(1)
+          : "N/A";
+
+        analysis.innerHTML = `
+          <p><strong>Number of recorded results:</strong> ${resultRows.length}</p>
+          <p><strong>Average performance:</strong> ${average}${average === "N/A" ? "" : "%"}</p>
+        `;
+      } else {
+        analysis.innerHTML = '<p class="muted">Performance analysis will appear when results are recorded.</p>';
+      }
+    }
+  } catch (error) {
+    console.error("Academic data error:", error);
+    academicMessage("examList", "Unable to load examinations: " + error.message);
+    academicMessage("myResults", "Unable to load results: " + error.message);
+  }
+}
+
+// SAVE AN EXAMINATION
+document.getElementById("examForm")?.addEventListener("submit", async function(e) {
+  e.preventDefault();
+  if (!guardManage()) return;
+
+  const form = e.target;
+  const d = Object.fromEntries(new FormData(form));
+  const total = Number(d.total_marks);
+
+  if (!Number.isFinite(total) || total <= 0) {
+    alert("Enter a valid total mark greater than zero.");
+    return;
+  }
+
+  try {
+    const { data: authData, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError) throw authError;
+    if (!authData.user) throw new Error("Please sign in again.");
+
+    const { error } = await supabaseClient.from("exams").insert({
+      title: d.title.trim(),
+      subject: d.subject.trim(),
+      class_level: d.class_level.trim(),
+      exam_date: d.exam_date || null,
+      total_marks: total,
+      instructions: d.instructions || "",
+      is_published: form.elements.is_published.checked,
+      created_by: authData.user.id
+    });
+
+    if (error) throw error;
+
+    form.reset();
+    alert("Examination saved successfully.");
+    await loadAcademicData();
+  } catch (error) {
+    alert("Could not save examination: " + error.message);
+  }
+});
+
+// SAVE A STUDENT'S RESULTS
+document.getElementById("resultForm")?.addEventListener("submit", async function(e) {
+  e.preventDefault();
+  if (!guardManage()) return;
+
+  const form = e.target;
+  const d = Object.fromEntries(new FormData(form));
+  const marks = Number(d.marks);
+
+  if (!d.exam_id || !d.student_id.trim() ||
+      !Number.isFinite(marks) || marks < 0) {
+    alert("Please enter a valid examination, student ID and mark.");
+    return;
+  }
+
+  try {
+    const { data: authData, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError) throw authError;
+    if (!authData.user) throw new Error("Please sign in again.");
+
+    const { data: exam, error: examError } = await supabaseClient
+      .from("exams")
+      .select("total_marks")
+      .eq("id", d.exam_id)
+      .single();
+
+    if (examError) throw examError;
+
+    if (marks > Number(exam.total_marks)) {
+      alert("Marks cannot exceed the examination total of " + exam.total_marks + ".");
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from("exam_results")
+      .upsert({
+        exam_id: d.exam_id,
+        student_id: d.student_id.trim(),
+        marks: marks,
+        remarks: d.remarks || "",
+        graded_by: authData.user.id
+      }, { onConflict: "exam_id,student_id" });
+
+    if (error) throw error;
+
+    form.reset();
+    alert("Examination results saved successfully.");
+    await loadAcademicData();
+  } catch (error) {
+    alert("Could not save results: " + error.message);
+  }
+});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function canManage(){
   return current && ["teacher","admin"].includes(
