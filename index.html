@@ -815,7 +815,8 @@ const { data: exams, error: examError } = await examsQuery
             const selectedRows = resultRows.filter(row => row.result.student_id === reportSelect.value);
             const documentBox = document.getElementById("reportCardDocument");
             if (documentBox) documentBox.innerHTML = buildAcademicReportCard(
-              selectedStudent?.full_name || "Student", selectedRows
+              selectedStudent?.full_name || "Student", selectedRows,
+              cbeRows.filter(row => row.student_id === reportSelect.value)
             );
           };
           reportSelect.addEventListener("change", drawSelectedReport);
@@ -827,7 +828,7 @@ const { data: exams, error: examError } = await examsQuery
           <div class="actions" style="margin-bottom:14px">
             <button type="button" class="btn" id="printReportCard">Print report card</button>
           </div>
-          <div id="reportCardDocument">${buildAcademicReportCard(current?.name || "Student", resultRows)}</div>`;
+          <div id="reportCardDocument">${buildAcademicReportCard(current?.name || "Student", resultRows, cbeRows)}</div>`;
         document.getElementById("printReportCard").addEventListener("click", printAcademicReportCard);
       }
     }
@@ -1016,7 +1017,7 @@ document.getElementById("resultForm")?.addEventListener("submit", async function
     alert("Could not save results: " + error.message);
   }
 });
-function buildAcademicReportCard(studentName, rows) {
+function buildAcademicReportCard(studentName, rows, cbeRows = []) {
   const validPercentages = rows.map(row => Number(row.percentage)).filter(value => Number.isFinite(value));
   const average = validPercentages.length
     ? (validPercentages.reduce((sum, value) => sum + value, 0) / validPercentages.length).toFixed(1)
@@ -1033,6 +1034,20 @@ function buildAcademicReportCard(studentName, rows) {
       <td>${escapeHtml(row.percentage)}${row.percentage === "N/A" ? "" : "%"}</td>
       <td>${escapeHtml(row.result.remarks || "—")}</td>
     </tr>`).join("") : '<tr><td colspan="6">No examination results recorded for this student yet.</td></tr>';
+  const cbeLevelLabels = {EE:"Exceeding Expectations",ME:"Meeting Expectations",AE:"Approaching Expectations",BE:"Below Expectations"};
+  const cbeRowsHtml = cbeRows.length ? cbeRows.map(row => `
+    <tr>
+      <td>${escapeHtml(row.assessment_date || "—")}</td>
+      <td>${escapeHtml(row.grade || "—")}</td>
+      <td>${escapeHtml(row.learning_area || "—")}</td>
+      <td>${escapeHtml(row.strand || "—")}</td>
+      <td>${escapeHtml(row.learning_outcome || "—")}</td>
+      <td>${escapeHtml(row.assessment_method || "—")}</td>
+      <td><strong>${escapeHtml(cbeLevelLabels[row.achievement_level] || row.achievement_level || "—")}</strong></td>
+      <td>${escapeHtml(row.strengths || "—")}</td>
+      <td>${escapeHtml(row.next_steps || "—")}</td>
+      <td>${escapeHtml(row.teacher_comments || "—")}${row.evidence_url ? `<br><a href="${escapeHtml(row.evidence_url)}">Evidence / Portfolio</a>` : ""}</td>
+    </tr>`).join("") : '<tr><td colspan="10">No CBE assessment records recorded for this learner yet.</td></tr>';
 
   return `
     <div class="report-card-sheet">
@@ -1060,6 +1075,17 @@ function buildAcademicReportCard(studentName, rows) {
         <p><strong>Total marks:</strong> ${rows.length ? `${totalMarks} / ${possibleMarks}` : "—"}</p>
         <p><strong>Average performance:</strong> ${average}${average === "N/A" ? "" : "%"}</p>
       </div>
+      <h3 style="margin:22px 0 8px;color:#12345b">CBE LEARNER PROGRESS REPORT</h3>
+      <p style="font-size:12px">Competency-based assessment records. Achievement levels are descriptive and are not added or averaged as examination marks.</p>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:11px">
+          <thead><tr>
+            <th style="background:#eaf3ff">Date</th><th style="background:#eaf3ff">Grade</th><th style="background:#eaf3ff">Learning area</th><th style="background:#eaf3ff">Strand / Sub-strand</th><th style="background:#eaf3ff">Specific learning outcome</th><th style="background:#eaf3ff">Method</th><th style="background:#eaf3ff">Achievement level</th><th style="background:#eaf3ff">Strengths</th><th style="background:#eaf3ff">Areas for improvement / Next steps</th><th style="background:#eaf3ff">Teacher's comments / Evidence</th>
+          </tr></thead>
+          <tbody>${cbeRowsHtml}</tbody>
+        </table>
+      </div>
+      <p style="font-size:11px"><strong>CBE assessments recorded:</strong> ${cbeRows.length}</p>
       <div style="display:grid;grid-template-columns:1fr 150px 1fr;gap:12px;align-items:end;margin-top:28px;text-align:center;font-size:12px">
         <div><strong>Class teacher's signature</strong><div style="border-bottom:1px solid #12345b;height:34px;margin-top:8px"></div></div>
         <div style="height:92px;border:1.5px dashed #12345b;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:8px;color:#12345b;font-weight:bold">OFFICIAL SCHOOL<br>STAMP</div>
