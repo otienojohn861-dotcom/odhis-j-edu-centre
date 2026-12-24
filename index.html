@@ -555,7 +555,34 @@ const { data: exams, error: examError } = await examsQuery
   `).join("")
   : '<p class="muted">No examinations are available yet.</p>';
     }
+examList.onclick = async (event) => {
+  const button = event.target.closest("[data-publish-exam]");
+  if (!button) return;
 
+  if (!guardManage()) return;
+
+  const examId = button.dataset.publishExam;
+
+  if (!confirm("Publish this examination?")) return;
+
+  button.disabled = true;
+  button.textContent = "Publishing...";
+
+  const { error } = await supabaseClient
+    .from("exams")
+    .update({ is_published: true })
+    .eq("id", examId);
+
+  if (error) {
+    alert("Publishing failed: " + error.message);
+    button.disabled = false;
+    button.textContent = "Publish";
+    return;
+  }
+
+  alert("Examination published successfully!");
+  await loadAcademicData();
+};
     const resultExam = document.getElementById("resultExam");
     if (resultExam) {
       resultExam.innerHTML =
