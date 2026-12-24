@@ -527,11 +527,16 @@ async function loadAcademicData() {
   if (resultFormPanel) resultFormPanel.style.display = staff ? "" : "none";
 
   try {
-    const { data: exams, error: examError } = await supabaseClient
-      .from("exams")
-      .select("*")
-      .order("exam_date", { ascending: false });
+    let examsQuery = supabaseClient
+  .from("exams")
+  .select("*");
 
+if (!staff) {
+  examsQuery = examsQuery.eq("is_published", true);
+}
+
+const { data: exams, error: examError } = await examsQuery
+  .order("exam_date", { ascending: false });
     if (examError) throw examError;
 
     const examList = document.getElementById("examList");
