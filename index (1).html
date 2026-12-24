@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ODHIS J EDU CENTRE online learning portal">
+<title>ODHIS J EDU CENTRE | Online Learning</title>
+<style>
+:root{--navy:#12345b;--blue:#1769aa;--gold:#f4b942;--ink:#182536;--muted:#64748b;--bg:#f4f7fb;--white:#fff;--line:#e3eaf2;--green:#18865b}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:linear-gradient(120deg,#102e52,#1769aa);color:white;padding:18px clamp(16px,4vw,54px);display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:14px;background:var(--gold);color:#17365b;display:grid;place-items:center;font-weight:900;font-size:20px}.brand h1{font-size:18px;margin:0}.brand small{opacity:.8}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav button{border:0;background:transparent;color:white;padding:10px 12px;border-radius:9px;cursor:pointer;font-weight:650}nav button:hover,nav button.active{background:#ffffff24}
+main{max-width:1180px;margin:auto;padding:28px 18px 60px}.hero{background:linear-gradient(115deg,#eaf3ff,#fff);border:1px solid var(--line);border-radius:22px;padding:clamp(24px,5vw,52px);display:grid;grid-template-columns:1.3fr .7fr;gap:24px;align-items:center}
+.hero h2{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:10px 0;color:var(--navy)}.hero p{font-size:17px;color:#53657a;max-width:650px}.pill{display:inline-block;background:#fff0cc;color:#805300;padding:7px 12px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.05em}
+.hero-art{background:var(--navy);color:white;border-radius:18px;padding:26px;min-height:220px;display:flex;flex-direction:column;justify-content:space-between}.hero-art .big{font-size:56px}.hero-art strong{font-size:22px}.btn{border:0;border-radius:10px;background:var(--blue);color:white;padding:11px 16px;font-weight:750;cursor:pointer}.btn.gold{background:var(--gold);color:#17365b}.btn.light{background:#e9f2fc;color:var(--navy)}.btn.outline{background:white;color:var(--blue);border:1px solid #b9d2eb}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:32px 0 14px}.section-head h2{margin:0;color:var(--navy)}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 16px #19385b08}.card h3{margin:8px 0;color:var(--navy)}.icon{width:42px;height:42px;background:#eaf3ff;border-radius:12px;display:grid;place-items:center;font-size:21px}
+.tags{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tag{background:#edf4fb;color:#315477;border-radius:7px;padding:5px 8px;font-size:12px;font-weight:700}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:20px}.panel h2{margin-top:0;color:var(--navy)}.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:13px;color:#40536a}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cbd7e4;border-radius:9px;font:inherit;background:#fff}textarea{min-height:90px;resize:vertical}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.hidden{display:none!important}.notice{padding:12px 14px;border-radius:10px;background:#eaf7f1;color:#176744;margin:12px 0}.warning{background:#fff5df;color:#805300}.list{display:grid;gap:10px}.item{border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;justify-content:space-between;gap:12px;align-items:center}.item strong{display:block}.item small{color:var(--muted)}.stat{font-size:30px;font-weight:850;color:var(--navy)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.statbox{background:#f3f8fe;border-radius:12px;padding:15px}.statbox small{color:var(--muted)}
+footer{background:#102e52;color:#dce8f5;padding:28px 18px;text-align:center}footer strong{color:white}
+.modal-backdrop{position:fixed;inset:0;background:#0b1d33aa;display:grid;place-items:center;padding:18px;z-index:5}.modal{background:white;border-radius:18px;padding:24px;max-width:520px;width:100%;max-height:90vh;overflow:auto}.modal h2{margin-top:0;color:var(--navy)}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){header{align-items:flex-start}.grid,.form-grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.section-head{align-items:flex-start;flex-direction:column}.item{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">OJ</div><div><h1>ODHIS J EDU CENTRE</h1><small>Learn • Grow • Succeed</small></div></div>
+ <nav>
+  <button class="active" data-page="home">Home</button><button data-page="courses">Courses</button><button data-page="classes">Live classes</button><button data-page="resources">Learning materials</button><button data-page="portal">My portal</button>
+  <button class="btn gold" id="loginBtn">Sign in / Register</button>
+ </nav>
+</header>
+<main>
+<section id="home" class="page">
+ <div class="hero">
+  <div><span class="pill">ONLINE LEARNING FOR EVERY LEARNER</span><h2>Knowledge opens every door.</h2><p>Welcome to ODHIS J EDU CENTRE's online learning platform. Learn at your pace, join live lessons, practise with quizzes and stay connected with teachers and parents.</p><div class="actions"><button class="btn" onclick="showPage('courses')">Explore courses</button><button class="btn light" onclick="openAuth('register')">Create an account</button></div></div>
+  <div class="hero-art"><div class="big">📚</div><div><strong>Your classroom, wherever you are.</strong><p>Primary • Junior • Secondary • Open language learning</p></div></div>
+ </div>
+ <div class="section-head"><div><h2>Learning for everyone</h2><div class="muted">Choose a learning pathway that suits you.</div></div></div>
+ <div class="grid">
+  <article class="card"><div class="icon">🎒</div><h3>Primary & Junior School</h3><p class="muted">Learning support, revision, assignments and assessments for primary and junior learners.</p><span class="tag">Grades 1–9</span></article>
+  <article class="card"><div class="icon">🎓</div><h3>Secondary School</h3><p class="muted">Subject learning, revision materials, teacher support and progress tracking.</p><span class="tag">Secondary learners</span></article>
+  <article class="card"><div class="icon">🌍</div><h3>Open Language Learning</h3><p class="muted">English and Kiswahili courses open to anyone willing to learn, including learners outside the school.</p><span class="tag">Open to all</span></article>
+ </div>
+ <div class="section-head"><div><h2>Featured language courses</h2><div class="muted">Build confidence in communication, reading and writing.</div></div><button class="btn outline" onclick="showPage('courses')">View all courses</button></div>
+ <div class="grid">
+  <article class="card"><div class="icon">🇬🇧</div><h3>English Language</h3><p class="muted">Grammar, vocabulary, reading comprehension, writing, speaking and listening.</p><div class="tags"><span class="tag">Beginner to advanced</span><span class="tag">Open enrolment</span></div></article>
+  <article class="card"><div class="icon">🇰🇪</div><h3>Kiswahili Language</h3><p class="muted">Sarufi, msamiati, kusoma, kuandika, kusikiliza na kuzungumza.</p><div class="tags"><span class="tag">Mwanzo hadi kiwango cha juu</span><span class="tag">Open enrolment</span></div></article>
+  <article class="card"><div class="icon">👨‍👩‍👧</div><h3>Parents & Guardians</h3><p class="muted">Follow announcements, assignments and learner progress through the parent portal.</p><span class="tag">Family access</span></article>
+ </div>
+</section>
+<section id="courses" class="page hidden">
+ <div class="section-head"><div><h2>Courses & enrolment</h2><p class="muted">Browse school learning and open language courses.</p></div></div>
+ <div class="grid" id="courseGrid"></div>
+ <div class="panel"><h2>Request course enrolment</h2><p class="muted">You can request a place even if you are not a current ODHIS J EDU CENTRE learner.</p>
+ <form id="enrolForm" class="form-grid"><div class="field"><label>Full name</label><input required name="name" placeholder="Your full name"></div><div class="field"><label>Phone or email</label><input required name="contact" placeholder="07... or email"></div><div class="field"><label>Course</label><select name="course" id="enrolCourse"></select></div><div class="field"><label>Learning level</label><select name="level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>School learner</option></select></div><div class="field full"><label>Message (optional)</label><textarea name="message" placeholder="Tell us what you would like to learn"></textarea></div><div class="field full"><button class="btn">Submit enrolment request</button></div></form><div id="enrolMsg"></div></div>
+</section>
+<section id="classes" class="page hidden">
+ <div class="section-head"><div><h2>Live online classes</h2><p class="muted">Join a teacher-led online lesson using the class link provided by the school.</p></div></div>
+ <div class="notice warning">Live video meetings require a meeting provider (such as Google Meet or Zoom). Add the actual meeting link in the teacher/admin portal before learners join.</div>
+ <div id="classList" class="list"></div>
+ <div class="panel"><h2>Teacher: publish a live class</h2><form id="classForm" class="form-grid"><div class="field"><label>Lesson title</label><input name="title" required placeholder="e.g. English grammar"></div><div class="field"><label>Class / course</label><select name="course" class="courseOptions"></select></div><div class="field"><label>Date and time</label><input type="datetime-local" name="when" required></div><div class="field"><label>Meeting URL</label><input name="url" type="url" placeholder="https://meet.google.com/..."></div><div class="field full"><label>Teacher / notes</label><input name="teacher" placeholder="Teacher name or joining instructions"></div><div class="field full"><button class="btn">Publish class</button></div></form></div>
+</section>
+<section id="resources" class="page hidden">
+ <div class="section-head"><div><h2>Learning materials</h2><p class="muted">Share lesson notes, revision guides and learning links.</p></div></div>
+ <div id="resourceList" class="list"></div>
+ <div class="panel"><h2>Teacher: add a learning resource</h2><form id="resourceForm" class="form-grid"><div class="field"><label>Resource title</label><input name="title" required></div><div class="field"><label>Course</label><select name="course" class="courseOptions"></select></div><div class="field full"><label>Resource URL (PDF, video or website link)</label><input name="url" type="url" required placeholder="https://..."></div><div class="field full"><label>Description</label><textarea name="description"></textarea></div><div class="field full"><button class="btn">Add resource</button></div></form></div>
+</section>
+<section id="portal" class="page hidden">
+ <div class="section-head"><div><h2>My learning portal</h2><p class="muted">Your account dashboard and learning activity.</p></div><button class="btn outline" onclick="openAuth('login')">Sign in</button></div>
+ <div id="portalContent"><div class="panel"><p>Sign in or create an account to view your dashboard. Demo accounts are stored only in this browser.</p><button class="btn" onclick="openAuth('register')">Register now</button></div></div>
+ <div class="panel"><h2>Assignments & quizzes</h2><p class="muted">Teachers can post work and learners can record a submission in this starter portal.</p><div id="assignmentList" class="list"></div>
+ <form id="assignmentForm" class="form-grid"><div class="field"><label>Assignment title</label><input name="title" required></div><div class="field"><label>Course</label><select name="course" class="courseOptions"></select></div><div class="field full"><label>Instructions</label><textarea name="instructions"></textarea></div><div class="field full"><button class="btn">Post assignment</button></div></form></div>
+
+<!-- ODHIS J EDU CENTRE ACADEMIC MANAGEMENT -->
+
+<div class="panel">
+  <h2>📚 Academic Management</h2>
+  <p class="muted">Examinations, results and learner performance.</p>
+
+  <div class="stats">
+    <div class="statbox">
+      <div class="stat">📝</div>
+      <small>Examinations</small>
+    </div>
+    <div class="statbox">
+      <div class="stat">📊</div>
+      <small>Results</small>
+    </div>
+    <div class="statbox">
+      <div class="stat">📈</div>
+      <small>Performance Analysis</small>
+    </div>
+    <div class="statbox">
+      <div class="stat">📄</div>
+      <small>Report Cards</small>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE EXAMINATION -->
+<div id="examManagement" class="panel">
+  <h2>📝 Create Examination</h2>
+
+  <form id="examForm" class="form-grid">
+    <div class="field">
+      <label>Examination title</label>
+      <input name="title" required placeholder="e.g. End Term 1 Exam">
+    </div>
+
+    <div class="field">
+      <label>Subject</label>
+      <input name="subject" required placeholder="Mathematics">
+    </div>
+
+    <div class="field">
+      <label>Class / Grade</label>
+      <input name="class_level" required placeholder="Grade 7">
+    </div>
+
+    <div class="field">
+      <label>Examination date</label>
+      <input name="exam_date" type="date">
+    </div>
+
+    <div class="field">
+      <label>Total marks</label>
+      <input name="total_marks" type="number" min="1" value="100" required>
+    </div>
+
+    <div class="field full">
+      <label>Instructions</label>
+      <textarea name="instructions"></textarea>
+    </div>
+
+    <div class="field full">
+      <label>
+        <input type="checkbox" name="is_published" value="true">
+        Publish examination
+      </label>
+    </div>
+
+    <div class="field full">
+      <button class="btn">Save Examination</button>
+    </div>
+  </form>
+</div>
+
+<!-- EXAMINATION LIST -->
+<div class="panel">
+  <h2>Available Examinations</h2>
+  <div id="examList" class="list">
+    <p class="muted">Examinations will appear here.</p>
+  </div>
+</div>
+
+<!-- ENTER RESULTS -->
+<div id="resultManagement" class="panel">
+  <h2>📊 Enter Examination Results</h2>
+
+  <form id="resultForm" class="form-grid">
+    <div class="field full">
+      <label>Examination</label>
+      <select name="exam_id" id="resultExam" required>
+        <option value="">Select examination</option>
+      </select>
+    </div>
+
+    <div class="field full">
+      <label>Student ID (User UUID)</label>
+      <input name="student_id" required placeholder="Student UUID">
+    </div>
+
+    <div class="field">
+      <label>Marks obtained</label>
+      <input name="marks" type="number" min="0" step="0.01" required>
+    </div>
+
+    <div class="field full">
+      <label>Teacher's remarks</label>
+      <textarea name="remarks"></textarea>
+    </div>
+
+    <div class="field full">
+      <button class="btn">Save Results</button>
+    </div>
+  </form>
+</div>
+
+<!-- RESULTS -->
+<div class="panel">
+  <h2>📄 My Examination Results</h2>
+  <div id="myResults" class="list">
+    <p class="muted">Your published results will appear here.</p>
+  </div>
+</div>
+
+<!-- ACADEMIC ANALYSIS -->
+<div class="panel">
+  <h2>📈 Academic Performance Analysis</h2>
+  <div id="academicAnalysis">
+    <p class="muted">Performance analysis will appear here.</p>
+  </div>
+</div>
+
+<!-- REPORT CARDS -->
+<div class="panel">
+  <h2>📋 Academic Report Card</h2>
+  <div id="reportCard">
+    <p class="muted">Your academic report card will appear here.</p>
+  </div>
+</div>
+
+</section>
+</main>
+<footer><strong>ODHIS J EDU CENTRE</strong><p>Online learning for school learners and everyone willing to learn English and Kiswahili.</p><small>© <span id="year"></span> ODHIS J EDU CENTRE. All rights reserved.</small></footer>
+<div id="authModal" class="modal-backdrop hidden"><div class="modal"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="authTitle">Sign in</h2><button class="btn light" onclick="closeAuth()">Close</button></div>
+<div class="notice">Secure account authentication is provided by ODHIS J EDU CENTRE.</div> 
+ <form id="authForm" class="form-grid"><div class="field full"><label>Full name</label><input name="name" id="authName" placeholder="Your name"></div><div class="field full"><label>Email</label><input name="email" type="email" required placeholder="you@example.com"></div><div class="field full"><label>Password</label><input name="password" type="password" required minlength="4"></div><p class="muted">
+<a href="#" onclick="resetPassword(); return false;">Forgot password?</a>
+ </p>
+  <div class="field full" id="roleField"><label>Account type</label><select name="role"><option>Student</option><option>Teacher</option><option>Parent</option><option>Administrator</option></select></div><div class="field full"><button class="btn" id="authSubmit" type="submit">Sign in</button></div></form><p class="muted" id="authSwitch">Already registered? <a href="#" onclick="openAuth('login');return false">Sign in</a></p><div id="authMsg"></div></div></div>
+
+ 
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+ 
+const SUPABASE_URL = "https://aerpdeixgdttzrfqorza.supabase.co";
+const SUPABASE_KEY = "sb_publishable_f6lide0RD_Gl5fLwDzKgfQ_jcCFIoiF";
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+ window.supabaseClient = supabaseClient;
+
+const courses=[
+ {name:"English Language",group:"Open language course",desc:"Grammar, vocabulary, reading, writing, speaking and listening.",icon:"🇬🇧"},
+ {name:"Kiswahili Language",group:"Open language course",desc:"Sarufi, msamiati, kusoma, kuandika, kusikiliza na kuzungumza.",icon:"🇰🇪"},
+ {name:"Primary & Junior Learning",group:"School programme",desc:"Learning support, revision and assessment for Grades 1–9.",icon:"🎒"},
+ {name:"Secondary Learning",group:"School programme",desc:"Subject lessons, revision and assessment for secondary learners.",icon:"🎓"}
+];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const get=(k,d=[])=>{try{return JSON.parse(localStorage.getItem("oj_"+k))??d}catch{return d}},set=(k,v)=>localStorage.setItem("oj_"+k,JSON.stringify(v));
+let current=get("user",null),authMode="login";
+function showPage(id){$$(".page").forEach(p=>p.classList.toggle("hidden",p.id!==id));$$("nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="portal")renderPortal();window.scrollTo({top:0,behavior:"smooth"})}
+$$("nav [data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+function populateCourses(){const opts=courses.map(c=>`<option>${c.name}</option>`).join("");$("#enrolCourse").innerHTML=opts;$$(".courseOptions").forEach(s=>s.innerHTML=opts);$("#courseGrid").innerHTML=courses.map(c=>`<article class="card"><div class="icon">${c.icon}</div><span class="tag">${c.group}</span><h3>${c.name}</h3><p class="muted">${c.desc}</p><button class="btn outline" onclick="document.querySelector('#enrolCourse').value='${c.name}';document.querySelector('#enrolForm').scrollIntoView({behavior:'smooth'})">Request enrolment</button></article>`).join("")}
+function openAuth(mode) {
+  authMode = mode;
+  $("#authTitle").textContent = mode === "login" ? "Sign in" : "Create your account";
+  $("#authSubmit").textContent = mode === "login" ? "Sign in" : "Register";
+  $("#authName").required = mode === "register";
+  $("#authName").parentElement.classList.toggle("hidden", mode === "login");
+  $("#roleField").classList.add("hidden");
+
+  $("#authSwitch").innerHTML =
+    mode === "login"
+      ? `New here? <a href="#" onclick="openAuth('register');return false">Create an account</a>`
+      : `Already registered? <a href="#" onclick="openAuth('login');return false">Sign in</a>`;
+
+  $("#authMsg").textContent = "";
+  $("#authModal").classList.remove("hidden");
+}
+function closeAuth(){$("#authModal").classList.add("hidden")}
+ async function resetPassword() {
+  const email = document.querySelector('[name="email"]').value.trim();
+  const msg = document.querySelector("#authMsg");
+
+  if (!email) {
+    msg.textContent = "Please enter your email address first.";
+    return;
+  }
+
+  msg.textContent = "Sending password reset email...";
+
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: "https://otienojohn861-dotcom.github.io/odhis-j-edu-centre/"
+  });
+
+  msg.textContent = error
+    ? error.message
+    : "Password reset email sent. Check your inbox.";
+}
+$("#loginBtn").onclick=()=>current?showPage("portal"):openAuth("login");
+
+$("#authForm").onsubmit = async (e) => {
+  e.preventDefault();
+
+  const d = Object.fromEntries(new FormData(e.target));
+  const msg = $("#authMsg");
+  const btn = $("#authSubmit");
+
+  btn.disabled = true;
+  btn.textContent = "Please wait...";
+  msg.textContent = "";
+
+  try {
+    if (authMode === "register") {
+      const { data, error } = await supabaseClient.auth.signUp({
+        email: d.email,
+        password: d.password,
+        options: {
+          data: { full_name: d.name }
+        }
+      });
+
+      if (error) throw error;
+
+      if (!data.session) {
+        msg.textContent =
+          "Registration successful! Check your email to confirm your account, then sign in.";
+        return;
+      }
+
+      msg.textContent = "Account created successfully!";
+    } else {
+      const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+          email: d.email,
+          password: d.password
+        });
+
+      if (error) throw error;
+
+      const { data: profile, error: profileError } =
+        await supabaseClient
+          .from("profiles")
+          .select("full_name, role")
+          .eq("id", data.user.id)
+          .single();
+
+      if (profileError) throw profileError;
+
+      current = {
+        name: profile.full_name,
+        email: data.user.email,
+        role: profile.role
+      };
+
+      set("user", current);
+      closeAuth();
+      updateHeader();
+      showPage("portal");
+    }
+  } catch (error) {
+    msg.textContent = error.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = authMode === "login" ? "Sign in" : "Register";
+  }
+};
+
+function updateHeader(){$("#loginBtn").textContent=current?`Hi, ${current.name.split(" ")[0]} · Sign out`:"Sign in / Register";$("#loginBtn").onclick=()=>{if(current){current=null;set("user",null);updateHeader();showPage("home")}else openAuth("login")}}
+function renderPortal() {
+  if (!current) {
+    $("#portalContent").innerHTML = `
+      <div class="panel">
+        <p>You are not signed in yet.</p>
+        <button class="btn" onclick="openAuth('login')">Sign in</button>
+      </div>`;
+    return;
+  }
+
+  const role = String(current.role || "student").toLowerCase();
+const staff = canManage();
+
+const assignmentForm = document.getElementById("assignmentForm");
+if (assignmentForm) {
+  assignmentForm.style.display = staff ? "" : "none";
+}
+
+const classForm = document.getElementById("classForm");
+if (classForm) {
+  classForm.closest(".panel").style.display = staff ? "" : "none";
+}
+
+const resourceForm = document.getElementById("resourceForm");
+if (resourceForm) {
+  resourceForm.closest(".panel").style.display = staff ? "" : "none";
+}
+  const roleMessage =
+    role === "parent" ? "Follow your learner's learning updates." :
+    role === "teacher" || role === "admin" ? "Use the teaching sections to publish classes, resources and assignments." :
+    "Explore courses, join classes and complete assignments.";
+
+  $("#portalContent").innerHTML = `
+    <div class="panel">
+      <div class="stats">
+        <div class="statbox"><div class="stat">${escapeHtml(role)}</div><small>Account role</small></div>
+        <div class="statbox"><div class="stat">${get("classes",[]).length}</div><small>Published live classes</small></div>
+        <div class="statbox"><div class="stat">${get("resources",[]).length}</div><small>Learning resources</small></div>
+        <div class="statbox"><div class="stat">${get("assignments",[]).length}</div><small>Assignments</small></div>
+      </div>
+      <h2 style="margin-top:20px">Welcome, ${escapeHtml(current.name || "Learner")}</h2>
+      <p class="muted">${roleMessage}</p>
+      <button class="btn light" onclick="showPage('courses')">Browse courses</button>
+      <div class="panel" style="margin-top:20px">
+  <h2>My Registered Courses</h2>
+  <div id="myEnrollments">
+    <p class="muted">Loading your courses...</p>
+  </div>
+</div>
+    </div>`;
+  // Load examinations, results and academic analysis
+  loadAcademicData();
+ if (String(current.role || "").toLowerCase() === "admin") {
+  loadAllEnrollments();
+} else {
+  loadMyEnrollments();
+}
+}
+ async function loadMyEnrollments() {
+  const box = document.getElementById("myEnrollments");
+  if (!box) return;
+
+  const { data: { user }, error: authError } =
+    await supabaseClient.auth.getUser();
+
+  if (authError || !user) {
+    box.innerHTML = '<p>Please sign in to view your courses.</p>';
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("enrollments")
+    .select("course, level, status, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Unable to load courses: " + error.message;
+    return;
+  }
+
+  if (!data.length) {
+    box.innerHTML = '<p class="muted">You have not registered for any courses yet.</p>';
+    return;
+  }
+
+  box.innerHTML = data.map(c => `
+    <div class="item">
+      <div>
+        <strong>${escapeHtml(c.course)}</strong>
+        <small>${escapeHtml(c.level || "Learner")}</small>
+      </div>
+      <span class="tag">${escapeHtml(c.status || "Pending")}</span>
+    </div>
+  `).join("");
+}
+ async function loadAllEnrollments() {
+  const role = String(current?.role || "").toLowerCase();
+
+  if (role !== "admin") return;
+
+  const box = document.getElementById("myEnrollments");
+  if (!box) return;
+
+  const { data, error } = await supabaseClient
+    .from("enrollments")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Unable to load enrolments: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.innerHTML = "<p>No enrolment requests received yet.</p>";
+    return;
+  }
+
+ box.innerHTML = data.map(item => `
+  <div class="item">
+    <strong>${escapeHtml(item.full_name)}</strong>
+    <p>${escapeHtml(item.course)}</p>
+    <small>${escapeHtml(item.contact)} | ${escapeHtml(item.level || "")}</small>
+    <p>Status: <strong>${escapeHtml(item.status || "Pending")}</strong></p>
+
+    <button class="btn" onclick="updateEnrollmentStatus('${item.id}','approved')">
+      Approve
+    </button>
+
+    <button class="btn outline" onclick="updateEnrollmentStatus('${item.id}','rejected')">
+      Reject
+    </button>
+  </div>
+`).join("");
+}
+ async function updateEnrollmentStatus(id, status) {
+  if (!["approved", "rejected"].includes(status)) return;
+
+  const { error } = await supabaseClient
+    .from("enrollments")
+    .update({ status: status })
+    .eq("id", id);
+
+  if (error) {
+    alert("Unable to update enrolment: " + error.message);
+    return;
+  }
+
+  alert("Enrolment " + status + " successfully.");
+  loadAllEnrollments();
+}
+ // ODHIS J EDU CENTRE - SUPABASE ACADEMIC MANAGEMENT
+
+function academicMessage(id, message) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = `<p class="muted">${escapeHtml(message)}</p>`;
+}
+
+async function loadAcademicData() {
+  if (!current) return;
+
+  const staff = canManage();
+  const examFormPanel = document.getElementById("examManagement");
+  const resultFormPanel = document.getElementById("resultManagement");
+
+  if (examFormPanel) examFormPanel.style.display = staff ? "" : "none";
+  if (resultFormPanel) resultFormPanel.style.display = staff ? "" : "none";
+
+  try {
+    let examsQuery = supabaseClient
+  .from("exams")
+  .select("*");
+
+if (!staff) {
+  examsQuery = examsQuery.eq("is_published", true);
+}
+
+const { data: exams, error: examError } = await examsQuery
+  .order("exam_date", { ascending: false });
+    if (examError) throw examError;
+
+    const examList = document.getElementById("examList");
+    if (examList) {
+      examList.innerHTML = exams.length
+        ? exams.map(exam => `
+          <div class="item">
+            <div>
+              <strong>${escapeHtml(exam.title)}</strong>
+              <small>
+                ${escapeHtml(exam.subject)} ·
+                ${escapeHtml(exam.class_level)} ·
+                ${escapeHtml(exam.exam_date || "Date not set")} ·
+                ${escapeHtml(exam.total_marks)} marks
+              </small>
+            </div>
+            <span class="tag">${exam.is_published ? "Published" : "Not published"}</span>
+          </div>
+        `).join("")
+        : '<p class="muted">No examinations are available yet.</p>';
+    }
+
+    const resultExam = document.getElementById("resultExam");
+    if (resultExam) {
+      resultExam.innerHTML =
+        '<option value="">Select examination</option>' +
+        exams.map(exam => `
+          <option value="${escapeHtml(exam.id)}">
+            ${escapeHtml(exam.title)} - ${escapeHtml(exam.subject)}
+          </option>
+        `).join("");
+    }
+
+    let resultsQuery = supabaseClient
+      .from("exam_results")
+      .select("id, student_id, marks, remarks, created_at, exams(title, subject, class_level, total_marks)")
+      .order("created_at", { ascending: false });
+
+    if (!staff) {
+      const { data: authData, error: authError } =
+        await supabaseClient.auth.getUser();
+
+      if (authError) throw authError;
+      if (!authData.user) throw new Error("Please sign in again.");
+
+      resultsQuery = resultsQuery.eq("student_id", authData.user.id);
+    }
+
+    const { data: results, error: resultsError } = await resultsQuery;
+    if (resultsError) throw resultsError;
+
+    const myResults = document.getElementById("myResults");
+    const reportCard = document.getElementById("reportCard");
+
+    const resultRows = results.map(result => {
+      const exam = Array.isArray(result.exams)
+        ? result.exams[0]
+        : result.exams;
+
+      const total = Number(exam?.total_marks || 0);
+      const percentage = total > 0
+        ? (Number(result.marks) / total * 100).toFixed(1)
+        : "N/A";
+
+      return { result, exam, percentage };
+    });
+
+    const resultHTML = resultRows.length
+      ? resultRows.map(row => `
+        <div class="item">
+          <div>
+            <strong>${escapeHtml(row.exam?.title || "Examination")}</strong>
+            <small>
+              ${escapeHtml(row.exam?.subject || "Subject")} ·
+              ${escapeHtml(row.result.marks)} /
+              ${escapeHtml(row.exam?.total_marks || "N/A")} marks ·
+              ${escapeHtml(row.percentage)}%
+            </small>
+            <small>${escapeHtml(row.result.remarks || "No teacher remarks")}</small>
+          </div>
+        </div>
+      `).join("")
+      : '<p class="muted">No examination results are available yet.</p>';
+
+    if (myResults) myResults.innerHTML = resultHTML;
+    if (reportCard) reportCard.innerHTML = resultHTML;
+
+    const analysis = document.getElementById("academicAnalysis");
+    if (analysis) {
+      if (resultRows.length) {
+        const percentages = resultRows
+          .map(row => Number(row.percentage))
+          .filter(value => Number.isFinite(value));
+
+        const average = percentages.length
+          ? (percentages.reduce((a, b) => a + b, 0) / percentages.length).toFixed(1)
+          : "N/A";
+
+        analysis.innerHTML = `
+          <p><strong>Number of recorded results:</strong> ${resultRows.length}</p>
+          <p><strong>Average performance:</strong> ${average}${average === "N/A" ? "" : "%"}</p>
+        `;
+      } else {
+        analysis.innerHTML = '<p class="muted">Performance analysis will appear when results are recorded.</p>';
+      }
+    }
+  } catch (error) {
+    console.error("Academic data error:", error);
+    academicMessage("examList", "Unable to load examinations: " + error.message);
+    academicMessage("myResults", "Unable to load results: " + error.message);
+  }
+}
+
+// SAVE AN EXAMINATION
+document.getElementById("examForm")?.addEventListener("submit", async function(e) {
+  e.preventDefault();
+  if (!guardManage()) return;
+
+  const form = e.target;
+  const d = Object.fromEntries(new FormData(form));
+  const total = Number(d.total_marks);
+
+  if (!Number.isFinite(total) || total <= 0) {
+    alert("Enter a valid total mark greater than zero.");
+    return;
+  }
+
+  try {
+    const { data: authData, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError) throw authError;
+    if (!authData.user) throw new Error("Please sign in again.");
+
+    const { error } = await supabaseClient.from("exams").insert({
+      title: d.title.trim(),
+      subject: d.subject.trim(),
+      class_level: d.class_level.trim(),
+      exam_date: d.exam_date || null,
+      total_marks: total,
+      instructions: d.instructions || "",
+      is_published: form.elements.is_published.checked,
+      created_by: authData.user.id
+    });
+
+    if (error) throw error;
+
+    form.reset();
+    alert("Examination saved successfully.");
+    await loadAcademicData();
+  } catch (error) {
+    alert("Could not save examination: " + error.message);
+  }
+});
+
+// SAVE A STUDENT'S RESULTS
+document.getElementById("resultForm")?.addEventListener("submit", async function(e) {
+  e.preventDefault();
+  if (!guardManage()) return;
+
+  const form = e.target;
+  const d = Object.fromEntries(new FormData(form));
+  const marks = Number(d.marks);
+
+  if (!d.exam_id || !d.student_id.trim() ||
+      !Number.isFinite(marks) || marks < 0) {
+    alert("Please enter a valid examination, student ID and mark.");
+    return;
+  }
+
+  try {
+    const { data: authData, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError) throw authError;
+    if (!authData.user) throw new Error("Please sign in again.");
+
+    const { data: exam, error: examError } = await supabaseClient
+      .from("exams")
+      .select("total_marks")
+      .eq("id", d.exam_id)
+      .single();
+
+    if (examError) throw examError;
+
+    if (marks > Number(exam.total_marks)) {
+      alert("Marks cannot exceed the examination total of " + exam.total_marks + ".");
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from("exam_results")
+      .upsert({
+        exam_id: d.exam_id,
+        student_id: d.student_id.trim(),
+        marks: marks,
+        remarks: d.remarks || "",
+        graded_by: authData.user.id
+      }, { onConflict: "exam_id,student_id" });
+
+    if (error) throw error;
+
+    form.reset();
+    alert("Examination results saved successfully.");
+    await loadAcademicData();
+  } catch (error) {
+    alert("Could not save results: " + error.message);
+  }
+});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function canManage(){
+  return current && ["teacher","admin"].includes(
+    String(current.role).toLowerCase()
+  );
+}
+function guardManage(){if(!canManage()){alert("Please sign in with a Teacher or Administrator account to use this publishing form.");openAuth("login");return false}return true}
+function renderClasses(){const a=get("classes",[]);$("#classList").innerHTML=a.length?a.map(c=>`<div class="item"><div><strong>${escapeHtml(c.title)}</strong><small>${escapeHtml(c.course)} · ${escapeHtml(c.when||"Time to be confirmed")} · ${escapeHtml(c.teacher||"Teacher")}</small></div>${c.url?`<a class="btn" href="${escapeHtml(c.url)}" target="_blank" rel="noopener">Join class</a>`:'<span class="tag">Link pending</span>'}</div>`).join(""):'<div class="card muted">No live classes have been published yet.</div>'}
+$("#classForm").onsubmit=e=>{e.preventDefault();if(!guardManage())return;const d=Object.fromEntries(new FormData(e.target));const a=get("classes",[]);a.push(d);set("classes",a);e.target.reset();renderClasses();alert("Live class published on this browser.")};
+function renderResources(){const a=get("resources",[]);$("#resourceList").innerHTML=a.length?a.map(r=>`<div class="item"><div><strong>${escapeHtml(r.title)}</strong><small>${escapeHtml(r.course)} · ${escapeHtml(r.description||"Learning resource")}</small></div><a class="btn outline" href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open resource</a></div>`).join(""):'<div class="card muted">No resources have been added yet.</div>'}
+$("#resourceForm").onsubmit=e=>{e.preventDefault();if(!guardManage())return;const d=Object.fromEntries(new FormData(e.target));const a=get("resources",[]);a.push(d);set("resources",a);e.target.reset();renderResources();alert("Resource added on this browser.")};
+function renderAssignments(){const a=get("assignments",[]);$("#assignmentList").innerHTML=a.length?a.map((x,i)=>`<div class="item"><div><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.course)} · ${escapeHtml(x.instructions||"No extra instructions")}</small></div><button class="btn outline" onclick="submitWork(${i})">Submit work</button></div>`).join(""):'<div class="muted">No assignments posted yet.</div>'}
+$("#assignmentForm").onsubmit=e=>{e.preventDefault();if(!guardManage())return;const d=Object.fromEntries(new FormData(e.target));const a=get("assignments",[]);a.push(d);set("assignments",a);e.target.reset();renderAssignments()};
+function submitWork(i){if(!current){openAuth("login");return}const answer=prompt("Enter your answer or paste a link to your work:");if(answer){const s=get("submissions",[]);s.push({assignment:i,student:current.email,answer,date:new Date().toISOString()});set("submissions",s);alert("Your work has been recorded in this browser.")}}
+$("#enrolForm").onsubmit=async e=>{
+ e.preventDefault();
+
+ const d=Object.fromEntries(new FormData(e.target));
+
+ if(!window.supabaseClient){
+   alert("Database connection is not ready. Please try again.");
+   return;
+ }
+
+ const {data:{user},error:authError}=await window.supabaseClient.auth.getUser();
+
+ if(authError||!user){
+   alert("Please sign in before submitting your enrolment.");
+   openAuth("login");
+   return;
+ }
+
+ const {error}=await window.supabaseClient
+   .from("enrollments")
+   .insert({
+     user_id:user.id,
+     full_name:d.name,
+     contact:d.contact,
+     course:d.course,
+     level:d.level,
+     message:d.message
+   });
+
+ if(error){
+   alert("Enrolment failed: "+error.message);
+   return;
+ }
+
+ $("#enrolMsg").innerHTML='<div class="notice">Your enrolment request has been submitted successfully.</div>';
+ e.target.reset();
+};
+$("#year").textContent=new Date().getFullYear();populateCourses();renderClasses();renderResources();renderAssignments();updateHeader();
+</script>
+</body></html>
