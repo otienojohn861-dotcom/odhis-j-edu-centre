@@ -453,14 +453,38 @@ function renderPortal() {
     return;
   }
 
-  box.innerHTML = data.map(item => `
-    <div class="item">
-      <strong>${escapeHtml(item.full_name)}</strong>
-      <p>${escapeHtml(item.course)}</p>
-      <small>${escapeHtml(item.contact)} | ${escapeHtml(item.level || "")}</small>
-      <p>Status: ${escapeHtml(item.status || "Pending")}</p>
-    </div>
-  `).join("");
+ box.innerHTML = data.map(item => `
+  <div class="item">
+    <strong>${escapeHtml(item.full_name)}</strong>
+    <p>${escapeHtml(item.course)}</p>
+    <small>${escapeHtml(item.contact)} | ${escapeHtml(item.level || "")}</small>
+    <p>Status: <strong>${escapeHtml(item.status || "Pending")}</strong></p>
+
+    <button class="btn" onclick="updateEnrollmentStatus('${item.id}','approved')">
+      Approve
+    </button>
+
+    <button class="btn outline" onclick="updateEnrollmentStatus('${item.id}','rejected')">
+      Reject
+    </button>
+  </div>
+`).join("");
+}
+ async function updateEnrollmentStatus(id, status) {
+  if (!["approved", "rejected"].includes(status)) return;
+
+  const { error } = await supabaseClient
+    .from("enrollments")
+    .update({ status: status })
+    .eq("id", id);
+
+  if (error) {
+    alert("Unable to update enrolment: " + error.message);
+    return;
+  }
+
+  alert("Enrolment " + status + " successfully.");
+  loadAllEnrollments();
 }
  // ODHIS J EDU CENTRE - SUPABASE ACADEMIC MANAGEMENT
 
