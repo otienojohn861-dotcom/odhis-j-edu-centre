@@ -363,7 +363,22 @@ function renderPortal() {
   }
 
   const role = String(current.role || "student").toLowerCase();
+const staff = canManage();
 
+const assignmentForm = document.getElementById("assignmentForm");
+if (assignmentForm) {
+  assignmentForm.style.display = staff ? "" : "none";
+}
+
+const classForm = document.getElementById("classForm");
+if (classForm) {
+  classForm.closest(".panel").style.display = staff ? "" : "none";
+}
+
+const resourceForm = document.getElementById("resourceForm");
+if (resourceForm) {
+  resourceForm.closest(".panel").style.display = staff ? "" : "none";
+}
   const roleMessage =
     role === "parent" ? "Follow your learner's learning updates." :
     role === "teacher" || role === "admin" ? "Use the teaching sections to publish classes, resources and assignments." :
