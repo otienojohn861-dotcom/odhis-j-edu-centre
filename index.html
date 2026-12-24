@@ -402,7 +402,12 @@ if (resourceForm) {
   </div>
 </div>
     </div>`;
+  const staff = canManage();
 
+  const assignmentForm = document.getElementById("assignmentForm");
+  if (assignmentForm) {
+    assignmentForm.closest(".panel").style.display = staff ? "" : "none";
+  }
   // Load examinations, results and academic analysis
   loadAcademicData();
  if (String(current.role || "").toLowerCase() === "admin") {
