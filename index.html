@@ -1255,6 +1255,7 @@ async function renderAssignments(){
   const reviewPanel = $("#assignmentReviewPanel");
   const reviewList = $("#assignmentReviewList");
   if (!list) return;
+
   list.innerHTML = '<p class="muted">Loading assignments...</p>';
   const staff = canManage();
   if (reviewPanel) reviewPanel.style.display = staff ? "" : "none";
@@ -1263,50 +1264,98 @@ async function renderAssignments(){
     .from("assignments")
     .select("id,title,course,instructions,created_at")
     .order("created_at", { ascending: false });
+
   if (error) {
     list.innerHTML = `<p class="muted">Unable to load assignments: ${escapeHtml(error.message)}</p>`;
-    if (reviewList && staff) reviewList.innerHTML = '<p class="muted">Submissions could not be loaded.</p>';
+    if (reviewList && staff) {
+      reviewList.innerHTML = '<p class="muted">Submissions could not be loaded.</p>';
+    }
     return;
   }
 
-  let submittedIds = [];
+  let ownSubmissions = [];
   if (current && !staff) {
-    const { data: userData } = await supabaseClient.auth.getUser();
-    if (userData?.user) {
-      const { data: ownSubmissions } = await supabaseClient
-        .from("assignment_submissions")
-        .select("assignment_id")
-        .eq("student_id", userData.user.id);
-      submittedIds = (ownSubmissions || []).map(item => item.assignment_id);
+    const { data: userData, error: authError } = await supabaseClient.auth.getUser();
+
+    if (authError || !userData?.user) {
+      list.innerHTML = '<p class="muted">Please sign in again to view your submissions and feedback.</p>';
+      return;
     }
+
+    const { data, error: ownError } = await supabaseClient
+      .from("assignment_submissions")
+      .select("assignment_id,teacher_feedback,marks,reviewed_at,submitted_at")
+      .eq("student_id", userData.user.id)
+      .order("submitted_at", { ascending: false });
+
+    if (ownError) {
+      list.innerHTML = `<p class="muted">Unable to load your submissions and feedback: ${escapeHtml(ownError.message)}</p>`;
+      return;
+    }
+    ownSubmissions = data || [];
   }
 
-  list.innerHTML = assignments?.length ? assignments.map(item => `
-    <div class="item">
-      <div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.course)} · ${escapeHtml(item.instructions || "No extra instructions")}</small></div>
-      ${staff ? '<span class="tag">Published</span>' : submittedIds.includes(item.id)
-        ? '<span class="tag">Submitted</span>'
-        : `<button type="button" class="btn outline" onclick="submitWork('${item.id}')">Submit work</button>`}
-    </div>`).join("") : '<div class="muted">No assignments posted yet.</div>';
+  // Keep the newest submission for each assignment.
+  const submissionMap = new Map();
+  ownSubmissions.forEach(submission => {
+    if (!submissionMap.has(submission.assignment_id)) {
+      submissionMap.set(submission.assignment_id, submission);
+    }
+  });
+
+  list.innerHTML = assignments?.length ? assignments.map(item => {
+    const submission = submissionMap.get(item.id);
+    let learnerContent = "";
+
+    if (!submission) {
+      learnerContent = `<button type="button" class="btn outline" onclick="submitWork('${item.id}')">Submit work</button>`;
+    } else if (submission.reviewed_at) {
+      learnerContent = `
+        <span class="tag">Reviewed</span>
+        <div class="card" style="margin-top:10px">
+          <strong>Teacher's feedback</strong>
+          <p style="white-space:pre-wrap">${escapeHtml(submission.teacher_feedback || "No written feedback entered.")}</p>
+          ${submission.marks !== null && submission.marks !== undefined
+            ? `<p><strong>Marks:</strong> ${escapeHtml(submission.marks)}</p>`
+            : ""}
+        </div>`;
+    } else {
+      learnerContent = '<span class="tag">Submitted · Awaiting review</span>';
+    }
+
+    return `
+      <div class="item" style="display:block">
+        <div>
+          <strong>${escapeHtml(item.title)}</strong>
+          <small>${escapeHtml(item.course)} · ${escapeHtml(item.instructions || "No extra instructions")}</small>
+        </div>
+        ${staff ? '<span class="tag">Published</span>' : learnerContent}
+      </div>`;
+  }).join("") : '<div class="muted">No assignments posted yet.</div>';
 
   if (staff && reviewList) {
     reviewList.innerHTML = '<p class="muted">Loading student submissions...</p>';
+
     const { data: submissions, error: submissionError } = await supabaseClient
       .from("assignment_submissions")
       .select("id,assignment_id,student_name,student_email,answer,submitted_at,teacher_feedback,marks,reviewed_at")
       .order("submitted_at", { ascending: false });
+
     if (submissionError) {
       reviewList.innerHTML = `<p class="muted">Unable to load submissions: ${escapeHtml(submissionError.message)}</p>`;
       return;
     }
+
     const assignmentNames = new Map((assignments || []).map(item => [item.id, item.title]));
     reviewList.innerHTML = submissions?.length ? submissions.map(item => `
       <div class="item" style="display:block">
         <strong>${escapeHtml(item.student_name || "Student")}</strong>
         <small>${escapeHtml(item.student_email || "")} · ${escapeHtml(assignmentNames.get(item.assignment_id) || "Assignment")}</small>
-        <p style="white-space:pre-wrap">${escapeHtml(item.answer)}</p>
+        <p style="white-space:pre-wrap">${escapeHtml(item.answer || "")}</p>
         <small>Submitted: ${escapeHtml(new Date(item.submitted_at).toLocaleString())}</small>
-        ${item.reviewed_at ? `<p><strong>Reviewed</strong>${item.marks !== null && item.marks !== undefined ? ` · Marks: ${escapeHtml(item.marks)}` : ""}</p><p>${escapeHtml(item.teacher_feedback || "No feedback entered.")}</p>` : '<p class="muted">Pending review</p>'}
+        ${item.reviewed_at
+          ? `<p><strong>Reviewed</strong>${item.marks !== null && item.marks !== undefined ? ` · Marks: ${escapeHtml(item.marks)}` : ""}</p><p style="white-space:pre-wrap">${escapeHtml(item.teacher_feedback || "No feedback entered.")}</p>`
+          : '<p class="muted">Pending review</p>'}
         <button type="button" class="btn outline" onclick="reviewAssignmentSubmission('${item.id}')">${item.reviewed_at ? "Update review" : "Review submission"}</button>
       </div>`).join("") : '<p class="muted">No student submissions have been received yet.</p>';
   }
