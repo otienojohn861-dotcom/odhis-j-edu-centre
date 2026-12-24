@@ -430,6 +430,38 @@ function renderPortal() {
     </div>
   `).join("");
 }
+ async function loadAllEnrollments() {
+  const role = String(current?.role || "").toLowerCase();
+
+  if (role !== "admin") return;
+
+  const box = document.getElementById("myEnrollments");
+  if (!box) return;
+
+  const { data, error } = await supabaseClient
+    .from("enrollments")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Unable to load enrolments: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.innerHTML = "<p>No enrolment requests received yet.</p>";
+    return;
+  }
+
+  box.innerHTML = data.map(item => `
+    <div class="item">
+      <strong>${escapeHtml(item.full_name)}</strong>
+      <p>${escapeHtml(item.course)}</p>
+      <small>${escapeHtml(item.contact)} | ${escapeHtml(item.level || "")}</small>
+      <p>Status: ${escapeHtml(item.status || "Pending")}</p>
+    </div>
+  `).join("");
+}
  // ODHIS J EDU CENTRE - SUPABASE ACADEMIC MANAGEMENT
 
 function academicMessage(id, message) {
