@@ -390,8 +390,11 @@ function renderPortal() {
 
   // Load examinations, results and academic analysis
   loadAcademicData();
- loadMyEnrollments();
- loadAllEnrollments();
+ if (String(current.role || "").toLowerCase() === "admin") {
+  loadAllEnrollments();
+} else {
+  loadMyEnrollments();
+}
 }
  async function loadMyEnrollments() {
   const box = document.getElementById("myEnrollments");
