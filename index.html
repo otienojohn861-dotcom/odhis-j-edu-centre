@@ -99,6 +99,87 @@ footer{background:#102e52;color:#dce8f5;padding:28px 18px;text-align:center}foot
   </div>
 </div>
 
+
+<!-- CBE CONTINUOUS ASSESSMENT -->
+<div id="cbeManagement" class="panel">
+  <h2>🌱 CBE Competency Assessment</h2>
+  <p class="muted">Record ongoing learner progress using learning outcomes, practical evidence and descriptive achievement levels. Applies to PP1, PP2 and Grades 1–12.</p>
+  <div class="notice warning">CBE achievement levels are descriptive. Do not add or average the level numbers as examination marks.</div>
+  <form id="cbeForm" class="form-grid">
+    <div class="field">
+      <label>Select learner</label>
+      <select name="student_id" id="cbeStudent" required><option value="">Loading learners...</option></select>
+    </div>
+    <div class="field">
+      <label>Class / Grade</label>
+      <select name="grade" required>
+        <option value="">Select class</option><option>PP1</option><option>PP2</option>
+        <option>Grade 1</option><option>Grade 2</option><option>Grade 3</option>
+        <option>Grade 4</option><option>Grade 5</option><option>Grade 6</option>
+        <option>Grade 7</option><option>Grade 8</option><option>Grade 9</option>
+        <option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Learning area / Subject</label>
+      <input name="learning_area" required placeholder="e.g. English, Mathematics">
+    </div>
+    <div class="field">
+      <label>Strand / Sub-strand</label>
+      <input name="strand" placeholder="Enter strand or sub-strand">
+    </div>
+    <div class="field full">
+      <label>Specific learning outcome / Competency</label>
+      <textarea name="learning_outcome" required placeholder="What should the learner know, do or demonstrate?"></textarea>
+    </div>
+    <div class="field">
+      <label>Assessment method</label>
+      <select name="assessment_method" required>
+        <option value="">Select method</option><option>Observation</option><option>Oral assessment</option>
+        <option>Written task</option><option>Practical activity</option><option>Project</option>
+        <option>Portfolio</option><option>Checklist / Rating scale</option><option>Quiz / Test</option>
+        <option>Journal</option><option>Other</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Achievement level</label>
+      <select name="achievement_level" required>
+        <option value="">Select level</option>
+        <option value="EE">Exceeding Expectations (Level 4)</option>
+        <option value="ME">Meeting Expectations (Level 3)</option>
+        <option value="AE">Approaching Expectations (Level 2)</option>
+        <option value="BE">Below Expectations (Level 1)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Assessment date</label>
+      <input type="date" name="assessment_date" required>
+    </div>
+    <div class="field">
+      <label>Evidence / Portfolio link (optional)</label>
+      <input type="url" name="evidence_url" placeholder="https://...">
+    </div>
+    <div class="field full">
+      <label>Learner's strengths demonstrated</label>
+      <textarea name="strengths" placeholder="Describe what the learner did well."></textarea>
+    </div>
+    <div class="field full">
+      <label>Areas for improvement / Next steps</label>
+      <textarea name="next_steps" placeholder="Describe support or practice needed."></textarea>
+    </div>
+    <div class="field full">
+      <label>Teacher's comments</label>
+      <textarea name="teacher_comments"></textarea>
+    </div>
+    <div class="field full"><button class="btn" type="submit">Save CBE Assessment</button></div>
+  </form>
+  <div id="cbeMessage"></div>
+</div>
+<div class="panel">
+  <h2>📘 CBE Learner Progress</h2>
+  <div id="cbeAssessmentList" class="list"><p class="muted">CBE assessments will appear here after they are recorded.</p></div>
+</div>
+
 <!-- CREATE EXAMINATION -->
 <div id="examManagement" class="panel">
   <h2>📝 Create Examination</h2>
@@ -240,7 +321,7 @@ const supabaseClient = window.supabase.createClient(
 const courses=[
  {name:"English Language",group:"Open language course",desc:"Grammar, vocabulary, reading, writing, speaking and listening.",icon:"🇬🇧"},
  {name:"Kiswahili Language",group:"Open language course",desc:"Sarufi, msamiati, kusoma, kuandika, kusikiliza na kuzungumza.",icon:"🇰🇪"},
- {name:"Primary & Junior Learning",group:"School programme",desc:"Learning support, revision and assessment for Grades 1–9.",icon:"🎒"},
+ {name:"Primary & Junior Learning",group:"School programme",desc:"Learning support, revision and assessment for PP1–PP2 and Grades 1–12.",icon:"🎒"},
  {name:"Secondary Learning",group:"School programme",desc:"Subject lessons, revision and assessment for secondary learners.",icon:"🎓"}
 ];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -522,6 +603,8 @@ async function loadAcademicData() {
 
   if (examFormPanel) examFormPanel.style.display = staff ? "" : "none";
   if (resultFormPanel) resultFormPanel.style.display = staff ? "" : "none";
+  const cbeFormPanel = document.getElementById("cbeManagement");
+  if (cbeFormPanel) cbeFormPanel.style.display = staff ? "" : "none";
 
   try {
     let examsQuery = supabaseClient
@@ -628,6 +711,50 @@ const { data: exams, error: examError } = await examsQuery
 
       return { result, exam, percentage };
     });
+
+
+    // CBE assessment records are kept separately from examination marks.
+    let cbeQuery = supabaseClient
+      .from("cbe_assessments")
+      .select("id, student_id, grade, learning_area, strand, learning_outcome, assessment_method, achievement_level, assessment_date, evidence_url, strengths, next_steps, teacher_comments, profiles(full_name)")
+      .order("assessment_date", { ascending: false });
+    if (!staff) cbeQuery = cbeQuery.eq("student_id", signedInStudentId);
+    const { data: cbeData, error: cbeError } = await cbeQuery;
+    const cbeRows = cbeData || [];
+    if (cbeError) console.warn("CBE assessment records are not ready:", cbeError.message);
+
+    const cbeStudent = document.getElementById("cbeStudent");
+    if (cbeStudent && staff) {
+      const { data: cbeStudents, error: cbeStudentsError } = await supabaseClient
+        .from("profiles").select("id, full_name").eq("role", "student")
+        .order("full_name", { ascending: true });
+      if (cbeStudentsError) throw cbeStudentsError;
+      cbeStudent.innerHTML = '<option value="">Select a learner</option>' +
+        (cbeStudents || []).map(student =>
+          `<option value="${escapeHtml(student.id)}">${escapeHtml(student.full_name || "Unnamed learner")}</option>`
+        ).join("");
+    }
+
+    const cbeList = document.getElementById("cbeAssessmentList");
+    if (cbeList) {
+      cbeList.innerHTML = cbeError
+        ? '<p class="muted">CBE storage is not set up yet. An administrator must run the supplied Supabase SQL setup file.</p>'
+        : cbeRows.length ? cbeRows.map(row => {
+        const levelLabels = {EE:"Exceeding Expectations (Level 4)",ME:"Meeting Expectations (Level 3)",AE:"Approaching Expectations (Level 2)",BE:"Below Expectations (Level 1)"};
+        const learner = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+        return `<div class="item"><div>
+          <strong>${escapeHtml(row.learning_area)} · ${escapeHtml(row.grade)}</strong>
+          <small>${staff ? escapeHtml(learner?.full_name || "Learner") + " · " : ""}${escapeHtml(row.assessment_date || "")} · ${escapeHtml(row.assessment_method || "")}</small>
+          <small><b>${escapeHtml(levelLabels[row.achievement_level] || row.achievement_level)}</b></small>
+          <small>${escapeHtml(row.learning_outcome || "")}</small>
+          ${row.strand ? `<small>Strand: ${escapeHtml(row.strand)}</small>` : ""}
+          ${row.strengths ? `<small>Strengths: ${escapeHtml(row.strengths)}</small>` : ""}
+          ${row.next_steps ? `<small>Next steps: ${escapeHtml(row.next_steps)}</small>` : ""}
+          ${row.teacher_comments ? `<small>Teacher: ${escapeHtml(row.teacher_comments)}</small>` : ""}
+          ${row.evidence_url ? `<small><a href="${escapeHtml(row.evidence_url)}" target="_blank" rel="noopener">View evidence</a></small>` : ""}
+        </div></div>`;
+      }).join("") : '<p class="muted">No CBE assessments have been recorded yet.</p>';
+    }
 
     const resultHTML = resultRows.length
       ? resultRows.map(row => `
@@ -746,6 +873,42 @@ const { data: exams, error: examError } = await examsQuery
     alert("Could not publish examination: " + error.message);
     button.disabled = false;
     button.textContent = "Publish";
+  }
+});
+
+// SAVE A CBE ASSESSMENT
+document.getElementById("cbeForm")?.addEventListener("submit", async function(e) {
+  e.preventDefault();
+  if (!guardManage()) return;
+  const form = e.target;
+  const d = Object.fromEntries(new FormData(form));
+  try {
+    const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+    if (authError) throw authError;
+    if (!authData.user) throw new Error("Please sign in again.");
+    const { error } = await supabaseClient.from("cbe_assessments").insert({
+      student_id: d.student_id,
+      grade: d.grade,
+      learning_area: d.learning_area.trim(),
+      strand: d.strand.trim() || null,
+      learning_outcome: d.learning_outcome.trim(),
+      assessment_method: d.assessment_method,
+      achievement_level: d.achievement_level,
+      assessment_date: d.assessment_date,
+      evidence_url: d.evidence_url.trim() || null,
+      strengths: d.strengths.trim() || null,
+      next_steps: d.next_steps.trim() || null,
+      teacher_comments: d.teacher_comments.trim() || null,
+      assessed_by: authData.user.id
+    });
+    if (error) throw error;
+    form.reset();
+    const msg = document.getElementById("cbeMessage");
+    if (msg) msg.innerHTML = '<div class="notice">CBE assessment saved successfully.</div>';
+    await loadAcademicData();
+  } catch (error) {
+    const msg = document.getElementById("cbeMessage");
+    if (msg) msg.innerHTML = `<div class="notice warning">Could not save CBE assessment: ${escapeHtml(error.message)}</div>`;
   }
 });
 
