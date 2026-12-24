@@ -596,16 +596,17 @@ const { data: exams, error: examError } = await examsQuery
 
     let resultsQuery = supabaseClient
       .from("exam_results")
-      .select("id, student_id, marks, remarks, created_at, exams(title, subject, class_level, total_marks)")
+      .select("id, student_id, marks, remarks, created_at, exams(title, subject, class_level, total_marks, exam_date)")
       .order("created_at", { ascending: false });
 
+    let signedInStudentId = null;
     if (!staff) {
       const { data: authData, error: authError } =
         await supabaseClient.auth.getUser();
 
       if (authError) throw authError;
       if (!authData.user) throw new Error("Please sign in again.");
-
+      signedInStudentId = authData.user.id;
       resultsQuery = resultsQuery.eq("student_id", authData.user.id);
     }
 
@@ -646,7 +647,55 @@ const { data: exams, error: examError } = await examsQuery
       : '<p class="muted">No examination results are available yet.</p>';
 
     if (myResults) myResults.innerHTML = resultHTML;
-    if (reportCard) reportCard.innerHTML = resultHTML;
+
+    if (reportCard) {
+      if (staff) {
+        const { data: reportStudents, error: reportStudentsError } = await supabaseClient
+          .from("profiles")
+          .select("id, full_name")
+          .eq("role", "student")
+          .order("full_name", { ascending: true });
+
+        if (reportStudentsError) throw reportStudentsError;
+        if (!reportStudents || !reportStudents.length) {
+          reportCard.innerHTML = '<p class="muted">No student accounts are available for report cards.</p>';
+        } else {
+          reportCard.innerHTML = `
+            <div class="form-grid" style="margin-bottom:16px">
+              <div class="field">
+                <label for="reportCardStudent">Select student</label>
+                <select id="reportCardStudent">
+                  ${reportStudents.map(student => `<option value="${escapeHtml(student.id)}">${escapeHtml(student.full_name || "Unnamed student")}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field" style="justify-content:end">
+                <button type="button" class="btn" id="printReportCard">Print report card</button>
+              </div>
+            </div>
+            <div id="reportCardDocument"></div>`;
+
+          const reportSelect = document.getElementById("reportCardStudent");
+          const drawSelectedReport = () => {
+            const selectedStudent = reportStudents.find(student => student.id === reportSelect.value);
+            const selectedRows = resultRows.filter(row => row.result.student_id === reportSelect.value);
+            const documentBox = document.getElementById("reportCardDocument");
+            if (documentBox) documentBox.innerHTML = buildAcademicReportCard(
+              selectedStudent?.full_name || "Student", selectedRows
+            );
+          };
+          reportSelect.addEventListener("change", drawSelectedReport);
+          document.getElementById("printReportCard").addEventListener("click", printAcademicReportCard);
+          drawSelectedReport();
+        }
+      } else {
+        reportCard.innerHTML = `
+          <div class="actions" style="margin-bottom:14px">
+            <button type="button" class="btn" id="printReportCard">Print report card</button>
+          </div>
+          <div id="reportCardDocument">${buildAcademicReportCard(current?.name || "Student", resultRows)}</div>`;
+        document.getElementById("printReportCard").addEventListener("click", printAcademicReportCard);
+      }
+    }
 
     const analysis = document.getElementById("academicAnalysis");
     if (analysis) {
@@ -796,6 +845,69 @@ document.getElementById("resultForm")?.addEventListener("submit", async function
     alert("Could not save results: " + error.message);
   }
 });
+function buildAcademicReportCard(studentName, rows) {
+  const validPercentages = rows.map(row => Number(row.percentage)).filter(value => Number.isFinite(value));
+  const average = validPercentages.length
+    ? (validPercentages.reduce((sum, value) => sum + value, 0) / validPercentages.length).toFixed(1)
+    : "N/A";
+  const totalMarks = rows.reduce((sum, row) => sum + Number(row.result.marks || 0), 0);
+  const possibleMarks = rows.reduce((sum, row) => sum + Number(row.exam?.total_marks || 0), 0);
+  const classes = [...new Set(rows.map(row => row.exam?.class_level).filter(Boolean))];
+  const rowsHtml = rows.length ? rows.map(row => `
+    <tr>
+      <td>${escapeHtml(row.exam?.subject || "—")}</td>
+      <td>${escapeHtml(row.exam?.title || "Examination")}</td>
+      <td>${escapeHtml(row.exam?.exam_date || "—")}</td>
+      <td>${escapeHtml(row.result.marks)} / ${escapeHtml(row.exam?.total_marks || "N/A")}</td>
+      <td>${escapeHtml(row.percentage)}${row.percentage === "N/A" ? "" : "%"}</td>
+      <td>${escapeHtml(row.result.remarks || "—")}</td>
+    </tr>`).join("") : '<tr><td colspan="6">No examination results recorded for this student yet.</td></tr>';
+
+  return `
+    <div class="report-card-sheet">
+      <div style="text-align:center;border-bottom:2px solid #12345b;padding-bottom:12px;margin-bottom:16px">
+        <h2 style="margin:0;color:#12345b">ODHIS J EDU CENTRE</h2>
+        <p style="margin:5px 0">ACADEMIC REPORT CARD</p>
+      </div>
+      <p><strong>Student name:</strong> ${escapeHtml(studentName)}</p>
+      <p><strong>Class / Grade:</strong> ${escapeHtml(classes.join(", ") || "As recorded per examination")}</p>
+      <p><strong>Date generated:</strong> ${escapeHtml(new Date().toLocaleDateString())}</p>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:13px">
+          <thead><tr>
+            <th style="background:#eaf3ff">Subject</th><th style="background:#eaf3ff">Examination</th>
+            <th style="background:#eaf3ff">Date</th><th style="background:#eaf3ff">Marks</th>
+            <th style="background:#eaf3ff">Percentage</th><th style="background:#eaf3ff">Teacher's comments</th>
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+      <div style="border:1px solid #e3eaf2;border-radius:10px;padding:12px;margin-top:12px">
+        <p><strong>Number of recorded results:</strong> ${rows.length}</p>
+        <p><strong>Total marks:</strong> ${rows.length ? `${totalMarks} / ${possibleMarks}` : "—"}</p>
+        <p><strong>Average performance:</strong> ${average}${average === "N/A" ? "" : "%"}</p>
+      </div>
+      <p style="margin-top:28px"><strong>Class teacher's signature:</strong> ____________________</p>
+      <p><strong>Head teacher's signature:</strong> ____________________</p>
+    </div>`;
+}
+
+function printAcademicReportCard() {
+  const report = document.getElementById("reportCardDocument");
+  if (!report) return;
+  const printWindow = window.open("", "_blank", "width=900,height=700");
+  if (!printWindow) {
+    alert("Please allow pop-ups to print the report card.");
+    return;
+  }
+  printWindow.document.write(`<!doctype html><html><head><title>ODHIS J EDU CENTRE - Report Card</title>
+    <meta charset="utf-8"><style>body{font-family:Arial,sans-serif;padding:24px;color:#182536}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd7e4;padding:8px;text-align:left;vertical-align:top}th{background:#eaf3ff}p{margin:9px 0}@media print{body{padding:0}}</style>
+    </head><body>${report.innerHTML}</body></html>`);
+  printWindow.document.close();
+  printWindow.focus();
+  printWindow.print();
+}
+
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function canManage(){
   return current && ["teacher","admin"].includes(
