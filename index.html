@@ -168,8 +168,11 @@ footer{background:#102e52;color:#dce8f5;padding:28px 18px;text-align:center}foot
     </div>
 
     <div class="field full">
-      <label>Student ID (User UUID)</label>
-      <input name="student_id" required placeholder="Student UUID">
+      <label>Select student</label>
+      <select name="student_id" id="resultStudent" required>
+        <option value="">Loading students...</option>
+      </select>
+      <small id="studentListMessage" class="muted">Choose a registered student.</small>
     </div>
 
     <div class="field">
@@ -536,53 +539,26 @@ const { data: exams, error: examError } = await examsQuery
     const examList = document.getElementById("examList");
     if (examList) {
       examList.innerHTML = exams.length
-  ? exams.map(exam => `
-    <div class="item">
-      <div>
-        <strong>${escapeHtml(exam.title)}</strong>
-        <small>
-          ${escapeHtml(exam.subject)} ·
-          ${escapeHtml(exam.class_level)} ·
-          ${escapeHtml(exam.exam_date || "Date not set")} ·
-          ${escapeHtml(exam.total_marks)} marks
-        </small>
-      </div>
-      <div class="actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span class="tag">${exam.is_published ? "Published" : "Not published"}</span>
-        ${staff && !exam.is_published ? `<button type="button" class="btn" data-publish-exam="${escapeHtml(exam.id)}">Publish</button>` : ""}
-      </div>
-    </div>
-  `).join("")
-  : '<p class="muted">No examinations are available yet.</p>';
+        ? exams.map(exam => `
+          <div class="item">
+            <div>
+              <strong>${escapeHtml(exam.title)}</strong>
+              <small>
+                ${escapeHtml(exam.subject)} ·
+                ${escapeHtml(exam.class_level)} ·
+                ${escapeHtml(exam.exam_date || "Date not set")} ·
+                ${escapeHtml(exam.total_marks)} marks
+              </small>
+            </div>
+            <div class="actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="tag">${exam.is_published ? "Published" : "Not published"}</span>
+              ${staff && !exam.is_published ? `<button type="button" class="btn" data-publish-exam="${escapeHtml(exam.id)}">Publish</button>` : ""}
+            </div>
+          </div>
+        `).join("")
+        : '<p class="muted">No examinations are available yet.</p>';
     }
-examList.onclick = async (event) => {
-  const button = event.target.closest("[data-publish-exam]");
-  if (!button) return;
 
-  if (!guardManage()) return;
-
-  const examId = button.dataset.publishExam;
-
-  if (!confirm("Publish this examination?")) return;
-
-  button.disabled = true;
-  button.textContent = "Publishing...";
-
-  const { error } = await supabaseClient
-    .from("exams")
-    .update({ is_published: true })
-    .eq("id", examId);
-
-  if (error) {
-    alert("Publishing failed: " + error.message);
-    button.disabled = false;
-    button.textContent = "Publish";
-    return;
-  }
-
-  alert("Examination published successfully!");
-  await loadAcademicData();
-};
     const resultExam = document.getElementById("resultExam");
     if (resultExam) {
       resultExam.innerHTML =
@@ -592,6 +568,30 @@ examList.onclick = async (event) => {
             ${escapeHtml(exam.title)} - ${escapeHtml(exam.subject)}
           </option>
         `).join("");
+    }
+
+    const resultStudent = document.getElementById("resultStudent");
+    if (resultStudent && staff) {
+      resultStudent.innerHTML = '<option value="">Loading students...</option>';
+      const { data: students, error: studentsError } = await supabaseClient
+        .from("profiles")
+        .select("id, full_name")
+        .eq("role", "student")
+        .order("full_name", { ascending: true });
+
+      if (studentsError) {
+        resultStudent.innerHTML = '<option value="">Could not load students</option>';
+        academicMessage("studentListMessage",
+          "Student list unavailable: " + studentsError.message);
+      } else {
+        resultStudent.innerHTML = '<option value="">Select a student</option>' +
+          (students || []).map(student =>
+            `<option value="${escapeHtml(student.id)}">${escapeHtml(student.full_name || "Unnamed student")}</option>`
+          ).join("");
+        const studentMessage = document.getElementById("studentListMessage");
+        if (studentMessage) studentMessage.textContent =
+          students.length ? `${students.length} student account(s) available.` : "No student accounts found.";
+      }
     }
 
     let resultsQuery = supabaseClient
@@ -674,6 +674,32 @@ examList.onclick = async (event) => {
   }
 }
 
+// PUBLISH AN EXISTING EXAMINATION
+ document.getElementById("examList")?.addEventListener("click", async function(e) {
+  const button = e.target.closest("[data-publish-exam]");
+  if (!button) return;
+  if (!guardManage()) return;
+
+  const examId = button.dataset.publishExam;
+  if (!confirm("Publish this examination for students?")) return;
+
+  button.disabled = true;
+  button.textContent = "Publishing...";
+  try {
+    const { error } = await supabaseClient
+      .from("exams")
+      .update({ is_published: true })
+      .eq("id", examId);
+    if (error) throw error;
+    alert("Examination published successfully.");
+    await loadAcademicData();
+  } catch (error) {
+    alert("Could not publish examination: " + error.message);
+    button.disabled = false;
+    button.textContent = "Publish";
+  }
+});
+
 // SAVE AN EXAMINATION
 document.getElementById("examForm")?.addEventListener("submit", async function(e) {
   e.preventDefault();
@@ -727,7 +753,7 @@ document.getElementById("resultForm")?.addEventListener("submit", async function
 
   if (!d.exam_id || !d.student_id.trim() ||
       !Number.isFinite(marks) || marks < 0) {
-    alert("Please enter a valid examination, student ID and mark.");
+    alert("Please select an examination and student, then enter a valid mark.");
     return;
   }
 
