@@ -380,10 +380,54 @@ function renderPortal() {
       <h2 style="margin-top:20px">Welcome, ${escapeHtml(current.name || "Learner")}</h2>
       <p class="muted">${roleMessage}</p>
       <button class="btn light" onclick="showPage('courses')">Browse courses</button>
+      <div class="panel" style="margin-top:20px">
+  <h2>My Registered Courses</h2>
+  <div id="myEnrollments">
+    <p class="muted">Loading your courses...</p>
+  </div>
+</div>
     </div>`;
 
   // Load examinations, results and academic analysis
   loadAcademicData();
+ loadMyEnrollments();
+}
+ async function loadMyEnrollments() {
+  const box = document.getElementById("myEnrollments");
+  if (!box) return;
+
+  const { data: { user }, error: authError } =
+    await supabaseClient.auth.getUser();
+
+  if (authError || !user) {
+    box.innerHTML = '<p>Please sign in to view your courses.</p>';
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("enrollments")
+    .select("course, level, status, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Unable to load courses: " + error.message;
+    return;
+  }
+
+  if (!data.length) {
+    box.innerHTML = '<p class="muted">You have not registered for any courses yet.</p>';
+    return;
+  }
+
+  box.innerHTML = data.map(c => `
+    <div class="item">
+      <div>
+        <strong>${escapeHtml(c.course)}</strong>
+        <small>${escapeHtml(c.level || "Learner")}</small>
+      </div>
+      <span class="tag">${escapeHtml(c.status || "Pending")}</span>
+    </div>
+  `).join("");
 }
  // ODHIS J EDU CENTRE - SUPABASE ACADEMIC MANAGEMENT
 
