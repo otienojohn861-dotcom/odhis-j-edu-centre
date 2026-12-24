@@ -71,6 +71,7 @@ footer{background:#102e52;color:#dce8f5;padding:28px 18px;text-align:center}foot
  <div class="section-head"><div><h2>My learning portal</h2><p class="muted">Your account dashboard and learning activity.</p></div><button class="btn outline" onclick="openAuth('login')">Sign in</button></div>
  <div id="portalContent"><div class="panel"><p>Sign in or create an account to view your dashboard. Demo accounts are stored only in this browser.</p><button class="btn" onclick="openAuth('register')">Register now</button></div></div>
  <div class="panel"><h2>Assignments & quizzes</h2><p class="muted">Teachers can post work and learners can record a submission in this starter portal.</p><div id="assignmentList" class="list"></div>
+ <div id="assignmentReviewPanel" style="display:none;margin-top:18px"><h3>Student submissions to review</h3><div id="assignmentReviewList" class="list"></div></div>
  <form id="assignmentForm" class="form-grid"><div class="field"><label>Assignment title</label><input name="title" required></div><div class="field"><label>Course</label><select name="course" class="courseOptions"></select></div><div class="field full"><label>Instructions</label><textarea name="instructions"></textarea></div><div class="field full"><button class="btn">Post assignment</button></div></form></div>
 
 <!-- ODHIS J EDU CENTRE ACADEMIC MANAGEMENT -->
@@ -510,6 +511,8 @@ ${role === "admin" ? `
         <div id="adminUserList" class="list"><p class="muted">Loading accounts...</p></div>
       </section>` : ""}
     </div>`;
+  // Load shared assignments and student submissions from Supabase.
+  renderAssignments();
   // Load examinations, results and academic analysis
   loadAcademicData();
  if (String(current.role || "").toLowerCase() === "admin") {
@@ -1247,9 +1250,135 @@ function renderClasses(){const a=get("classes",[]);$("#classList").innerHTML=a.l
 $("#classForm").onsubmit=e=>{e.preventDefault();if(!guardManage())return;const d=Object.fromEntries(new FormData(e.target));const a=get("classes",[]);a.push(d);set("classes",a);e.target.reset();renderClasses();alert("Live class published on this browser.")};
 function renderResources(){const a=get("resources",[]);$("#resourceList").innerHTML=a.length?a.map(r=>`<div class="item"><div><strong>${escapeHtml(r.title)}</strong><small>${escapeHtml(r.course)} · ${escapeHtml(r.description||"Learning resource")}</small></div><a class="btn outline" href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open resource</a></div>`).join(""):'<div class="card muted">No resources have been added yet.</div>'}
 $("#resourceForm").onsubmit=e=>{e.preventDefault();if(!guardManage())return;const d=Object.fromEntries(new FormData(e.target));const a=get("resources",[]);a.push(d);set("resources",a);e.target.reset();renderResources();alert("Resource added on this browser.")};
-function renderAssignments(){const a=get("assignments",[]);$("#assignmentList").innerHTML=a.length?a.map((x,i)=>`<div class="item"><div><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.course)} · ${escapeHtml(x.instructions||"No extra instructions")}</small></div><button class="btn outline" onclick="submitWork(${i})">Submit work</button></div>`).join(""):'<div class="muted">No assignments posted yet.</div>'}
-$("#assignmentForm").onsubmit=e=>{e.preventDefault();if(!guardManage())return;const d=Object.fromEntries(new FormData(e.target));const a=get("assignments",[]);a.push(d);set("assignments",a);e.target.reset();renderAssignments()};
-function submitWork(i){if(!current){openAuth("login");return}const answer=prompt("Enter your answer or paste a link to your work:");if(answer){const s=get("submissions",[]);s.push({assignment:i,student:current.email,answer,date:new Date().toISOString()});set("submissions",s);alert("Your work has been recorded in this browser.")}}
+async function renderAssignments(){
+  const list = $("#assignmentList");
+  const reviewPanel = $("#assignmentReviewPanel");
+  const reviewList = $("#assignmentReviewList");
+  if (!list) return;
+  list.innerHTML = '<p class="muted">Loading assignments...</p>';
+  const staff = canManage();
+  if (reviewPanel) reviewPanel.style.display = staff ? "" : "none";
+
+  const { data: assignments, error } = await supabaseClient
+    .from("assignments")
+    .select("id,title,course,instructions,created_at")
+    .order("created_at", { ascending: false });
+  if (error) {
+    list.innerHTML = `<p class="muted">Unable to load assignments: ${escapeHtml(error.message)}</p>`;
+    if (reviewList && staff) reviewList.innerHTML = '<p class="muted">Submissions could not be loaded.</p>';
+    return;
+  }
+
+  let submittedIds = [];
+  if (current && !staff) {
+    const { data: userData } = await supabaseClient.auth.getUser();
+    if (userData?.user) {
+      const { data: ownSubmissions } = await supabaseClient
+        .from("assignment_submissions")
+        .select("assignment_id")
+        .eq("student_id", userData.user.id);
+      submittedIds = (ownSubmissions || []).map(item => item.assignment_id);
+    }
+  }
+
+  list.innerHTML = assignments?.length ? assignments.map(item => `
+    <div class="item">
+      <div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.course)} · ${escapeHtml(item.instructions || "No extra instructions")}</small></div>
+      ${staff ? '<span class="tag">Published</span>' : submittedIds.includes(item.id)
+        ? '<span class="tag">Submitted</span>'
+        : `<button type="button" class="btn outline" onclick="submitWork('${item.id}')">Submit work</button>`}
+    </div>`).join("") : '<div class="muted">No assignments posted yet.</div>';
+
+  if (staff && reviewList) {
+    reviewList.innerHTML = '<p class="muted">Loading student submissions...</p>';
+    const { data: submissions, error: submissionError } = await supabaseClient
+      .from("assignment_submissions")
+      .select("id,assignment_id,student_name,student_email,answer,submitted_at,teacher_feedback,marks,reviewed_at")
+      .order("submitted_at", { ascending: false });
+    if (submissionError) {
+      reviewList.innerHTML = `<p class="muted">Unable to load submissions: ${escapeHtml(submissionError.message)}</p>`;
+      return;
+    }
+    const assignmentNames = new Map((assignments || []).map(item => [item.id, item.title]));
+    reviewList.innerHTML = submissions?.length ? submissions.map(item => `
+      <div class="item" style="display:block">
+        <strong>${escapeHtml(item.student_name || "Student")}</strong>
+        <small>${escapeHtml(item.student_email || "")} · ${escapeHtml(assignmentNames.get(item.assignment_id) || "Assignment")}</small>
+        <p style="white-space:pre-wrap">${escapeHtml(item.answer)}</p>
+        <small>Submitted: ${escapeHtml(new Date(item.submitted_at).toLocaleString())}</small>
+        ${item.reviewed_at ? `<p><strong>Reviewed</strong>${item.marks !== null && item.marks !== undefined ? ` · Marks: ${escapeHtml(item.marks)}` : ""}</p><p>${escapeHtml(item.teacher_feedback || "No feedback entered.")}</p>` : '<p class="muted">Pending review</p>'}
+        <button type="button" class="btn outline" onclick="reviewAssignmentSubmission('${item.id}')">${item.reviewed_at ? "Update review" : "Review submission"}</button>
+      </div>`).join("") : '<p class="muted">No student submissions have been received yet.</p>';
+  }
+}
+
+$("#assignmentForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!guardManage()) return;
+  const button = e.submitter || e.target.querySelector("button[type=submit],button:not([type])");
+  if (button) { button.disabled = true; button.textContent = "Publishing..."; }
+  try {
+    const values = Object.fromEntries(new FormData(e.target));
+    const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+    if (authError || !authData?.user) throw new Error("Please sign in again before publishing an assignment.");
+    const { error } = await supabaseClient.from("assignments").insert({
+      title: values.title.trim(),
+      course: values.course,
+      instructions: values.instructions || "",
+      created_by: authData.user.id
+    });
+    if (error) throw error;
+    e.target.reset();
+    await renderAssignments();
+    alert("Assignment published successfully.");
+  } catch (error) {
+    alert("Unable to publish assignment: " + error.message);
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Post assignment"; }
+  }
+};
+
+async function submitWork(assignmentId) {
+  if (!current) { openAuth("login"); return; }
+  const answer = prompt("Enter your answer or paste a link to your work:");
+  if (answer === null || !answer.trim()) return;
+  const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+  if (authError || !authData?.user) { alert("Please sign in again before submitting your work."); return; }
+  const { error } = await supabaseClient.from("assignment_submissions").insert({
+    assignment_id: assignmentId,
+    student_id: authData.user.id,
+    student_name: current.name || "Student",
+    student_email: current.email || authData.user.email || "",
+    answer: answer.trim()
+  });
+  if (error) {
+    alert(error.code === "23505" ? "You have already submitted this assignment." : "Unable to submit work: " + error.message);
+    return;
+  }
+  alert("Your work has been submitted successfully.");
+  await renderAssignments();
+}
+
+async function reviewAssignmentSubmission(submissionId) {
+  if (!guardManage()) return;
+  const feedback = prompt("Enter teacher feedback:");
+  if (feedback === null) return;
+  const marksText = prompt("Enter marks (optional). Leave blank if not graded:", "");
+  if (marksText === null) return;
+  let marks = null;
+  if (marksText.trim() !== "") {
+    marks = Number(marksText);
+    if (!Number.isFinite(marks) || marks < 0) { alert("Enter a valid non-negative mark, or leave it blank."); return; }
+  }
+  const { error } = await supabaseClient.from("assignment_submissions").update({
+    teacher_feedback: feedback.trim(),
+    marks,
+    reviewed_at: new Date().toISOString()
+  }).eq("id", submissionId);
+  if (error) { alert("Unable to save review: " + error.message); return; }
+  alert("Submission review saved successfully.");
+  await renderAssignments();
+}
 $("#enrolForm").onsubmit=async e=>{
  e.preventDefault();
 
