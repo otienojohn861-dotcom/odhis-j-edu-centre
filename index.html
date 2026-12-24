@@ -536,21 +536,24 @@ const { data: exams, error: examError } = await examsQuery
     const examList = document.getElementById("examList");
     if (examList) {
       examList.innerHTML = exams.length
-        ? exams.map(exam => `
-          <div class="item">
-            <div>
-              <strong>${escapeHtml(exam.title)}</strong>
-              <small>
-                ${escapeHtml(exam.subject)} ·
-                ${escapeHtml(exam.class_level)} ·
-                ${escapeHtml(exam.exam_date || "Date not set")} ·
-                ${escapeHtml(exam.total_marks)} marks
-              </small>
-            </div>
-            <span class="tag">${exam.is_published ? "Published" : "Not published"}</span>
-          </div>
-        `).join("")
-        : '<p class="muted">No examinations are available yet.</p>';
+  ? exams.map(exam => `
+    <div class="item">
+      <div>
+        <strong>${escapeHtml(exam.title)}</strong>
+        <small>
+          ${escapeHtml(exam.subject)} ·
+          ${escapeHtml(exam.class_level)} ·
+          ${escapeHtml(exam.exam_date || "Date not set")} ·
+          ${escapeHtml(exam.total_marks)} marks
+        </small>
+      </div>
+      <div class="actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="tag">${exam.is_published ? "Published" : "Not published"}</span>
+        ${staff && !exam.is_published ? `<button type="button" class="btn" data-publish-exam="${escapeHtml(exam.id)}">Publish</button>` : ""}
+      </div>
+    </div>
+  `).join("")
+  : '<p class="muted">No examinations are available yet.</p>';
     }
 
     const resultExam = document.getElementById("resultExam");
