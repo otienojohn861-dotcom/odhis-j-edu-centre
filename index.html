@@ -630,7 +630,43 @@ $("#resourceForm").onsubmit=e=>{e.preventDefault();if(!guardManage())return;cons
 function renderAssignments(){const a=get("assignments",[]);$("#assignmentList").innerHTML=a.length?a.map((x,i)=>`<div class="item"><div><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(x.course)} · ${escapeHtml(x.instructions||"No extra instructions")}</small></div><button class="btn outline" onclick="submitWork(${i})">Submit work</button></div>`).join(""):'<div class="muted">No assignments posted yet.</div>'}
 $("#assignmentForm").onsubmit=e=>{e.preventDefault();if(!guardManage())return;const d=Object.fromEntries(new FormData(e.target));const a=get("assignments",[]);a.push(d);set("assignments",a);e.target.reset();renderAssignments()};
 function submitWork(i){if(!current){openAuth("login");return}const answer=prompt("Enter your answer or paste a link to your work:");if(answer){const s=get("submissions",[]);s.push({assignment:i,student:current.email,answer,date:new Date().toISOString()});set("submissions",s);alert("Your work has been recorded in this browser.")}}
-$("#enrolForm").onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const a=get("enrolments",[]);a.push({...d,date:new Date().toISOString()});set("enrolments",a);$("#enrolMsg").innerHTML='<div class="notice">Thank you. Your enrolment request has been saved in this browser. Please contact the centre to confirm registration.</div>';e.target.reset()};
+$("#enrolForm").onsubmit=async e=>{
+ e.preventDefault();
+
+ const d=Object.fromEntries(new FormData(e.target));
+
+ if(!window.supabaseClient){
+   alert("Database connection is not ready. Please try again.");
+   return;
+ }
+
+ const {data:{user},error:authError}=await window.supabaseClient.auth.getUser();
+
+ if(authError||!user){
+   alert("Please sign in before submitting your enrolment.");
+   openAuth("login");
+   return;
+ }
+
+ const {error}=await window.supabaseClient
+   .from("enrollments")
+   .insert({
+     user_id:user.id,
+     full_name:d.name,
+     contact:d.contact,
+     course:d.course,
+     level:d.level,
+     message:d.message
+   });
+
+ if(error){
+   alert("Enrolment failed: "+error.message);
+   return;
+ }
+
+ $("#enrolMsg").innerHTML='<div class="notice">Your enrolment request has been submitted successfully.</div>';
+ e.target.reset();
+};
 $("#year").textContent=new Date().getFullYear();populateCourses();renderClasses();renderResources();renderAssignments();updateHeader();
 </script>
 </body></html>
