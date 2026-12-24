@@ -493,11 +493,28 @@ if (resourceForm) {
     <p class="muted">Loading your courses...</p>
   </div>
 </div>
+${role === "admin" ? `
+      <section class="panel" id="adminUserManagement" style="margin-top:20px">
+        <h2>👥 Admin User Management</h2>
+        <p class="muted">Create and manage teacher, student and parent accounts. Administrator access cannot be assigned from this form.</p>
+        <div class="notice warning">Use a temporary password and give it privately to the account holder. Ask them to change it after signing in. Never share passwords in public messages.</div>
+        <form id="adminCreateUserForm" class="form-grid">
+          <div class="field"><label for="adminNewName">Full name</label><input id="adminNewName" name="full_name" required maxlength="120" placeholder="Learner or staff full name"></div>
+          <div class="field"><label for="adminNewEmail">Email address</label><input id="adminNewEmail" name="email" type="email" required placeholder="name@example.com"></div>
+          <div class="field"><label for="adminNewPassword">Temporary password</label><input id="adminNewPassword" name="password" type="password" required minlength="10" autocomplete="new-password" placeholder="At least 10 characters"></div>
+          <div class="field"><label for="adminNewRole">Account type</label><select id="adminNewRole" name="role" required><option value="student">Student</option><option value="teacher">Teacher</option><option value="parent">Parent</option></select></div>
+          <div class="field full"><button class="btn" type="submit" id="adminCreateUserButton">Create account</button></div>
+        </form>
+        <div id="adminUserMessage" aria-live="polite"></div>
+        <h3>Registered accounts</h3>
+        <div id="adminUserList" class="list"><p class="muted">Loading accounts...</p></div>
+      </section>` : ""}
     </div>`;
   // Load examinations, results and academic analysis
   loadAcademicData();
  if (String(current.role || "").toLowerCase() === "admin") {
   loadAllEnrollments();
+  loadAdminUsers();
 } else {
   loadMyEnrollments();
 }
@@ -595,6 +612,114 @@ if (resourceForm) {
   alert("Enrolment " + status + " successfully.");
   loadAllEnrollments();
 }
+ // ADMIN USER MANAGEMENT — account creation is handled by a secure Supabase Edge Function.
+async function callAdminUserFunction(payload) {
+  const { data, error } = await supabaseClient.functions.invoke("superadmin-user-management-endpoint", { body: payload });
+  if (error) {
+    let detail = error.message || "The secure account service could not be reached.";
+    try {
+      const body = await error.context?.json?.();
+      if (body?.error) detail = body.error;
+    } catch (_) {}
+    throw new Error(detail + " Make sure the superadmin-user-management-endpoint Edge Function is deployed.");
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+async function loadAdminUsers() {
+  const list = document.getElementById("adminUserList");
+  if (!list || String(current?.role || "").toLowerCase() !== "admin") return;
+  list.innerHTML = '<p class="muted">Loading accounts...</p>';
+  try {
+    const data = await callAdminUserFunction({ action: "list" });
+    const users = data.users || [];
+    if (!users.length) {
+      list.innerHTML = '<p class="muted">No additional user accounts have been created yet.</p>';
+      return;
+    }
+    list.innerHTML = users.map(user => `
+      <div class="item">
+        <div>
+          <strong>${escapeHtml(user.full_name || "Unnamed user")}</strong>
+          <small>${escapeHtml(user.email || "No email")} · ${escapeHtml(user.role || "No role")}</small>
+          <small>Access: ${user.active ? "Active" : "Suspended"}</small>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn outline" data-reset-user="${escapeHtml(user.email || "")}" ${!user.email ? "disabled" : ""}>Send password reset</button>
+          ${String(user.role).toLowerCase() !== "admin" ? `<button type="button" class="btn ${user.active ? "outline" : ""}" data-toggle-user="${escapeHtml(user.id)}" data-active="${user.active ? "true" : "false"}">${user.active ? "Suspend access" : "Restore access"}</button>` : ""}
+        </div>
+      </div>`).join("");
+  } catch (error) {
+    list.innerHTML = `<p class="muted">Could not load accounts: ${escapeHtml(error.message)}</p>`;
+  }
+}
+
+document.addEventListener("submit", async function(event) {
+  if (event.target.id !== "adminCreateUserForm") return;
+  event.preventDefault();
+  if (String(current?.role || "").toLowerCase() !== "admin") return;
+  const form = event.target;
+  const button = document.getElementById("adminCreateUserButton");
+  const message = document.getElementById("adminUserMessage");
+  const values = Object.fromEntries(new FormData(form));
+  button.disabled = true;
+  button.textContent = "Creating account...";
+  message.textContent = "";
+  try {
+    await callAdminUserFunction({
+      action: "create",
+      full_name: values.full_name.trim(),
+      email: values.email.trim().toLowerCase(),
+      password: values.password,
+      role: values.role
+    });
+    form.reset();
+    message.innerHTML = '<div class="notice">Account created successfully. Give the temporary password to the account holder privately and ask them to change it.</div>';
+    await loadAdminUsers();
+  } catch (error) {
+    message.innerHTML = `<div class="notice warning">Account was not created: ${escapeHtml(error.message)}</div>`;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Create account";
+  }
+});
+
+document.addEventListener("click", async function(event) {
+  const resetButton = event.target.closest("[data-reset-user]");
+  if (resetButton) {
+    const email = resetButton.dataset.resetUser;
+    if (!email || !confirm(`Send a password reset email to ${email}?`)) return;
+    resetButton.disabled = true;
+    try {
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: "https://otienojohn861-dotcom.github.io/odhis-j-edu-centre/"
+      });
+      if (error) throw error;
+      alert("Password reset email sent to " + email + ".");
+    } catch (error) {
+      alert("Could not send reset email: " + error.message);
+    } finally { resetButton.disabled = false; }
+    return;
+  }
+  const accessButton = event.target.closest("[data-toggle-user]");
+  if (accessButton) {
+    if (String(current?.role || "").toLowerCase() !== "admin") return;
+    const userId = accessButton.dataset.toggleUser;
+    const currentlyActive = accessButton.dataset.active === "true";
+    const actionText = currentlyActive ? "suspend this account" : "restore access to this account";
+    if (!confirm(`Are you sure you want to ${actionText}?`)) return;
+    accessButton.disabled = true;
+    try {
+      await callAdminUserFunction({ action: "set_access", user_id: userId, active: !currentlyActive });
+      await loadAdminUsers();
+    } catch (error) {
+      alert("Could not update account access: " + error.message);
+      accessButton.disabled = false;
+    }
+  }
+});
+
  // ODHIS J EDU CENTRE - SUPABASE ACADEMIC MANAGEMENT
 
 function academicMessage(id, message) {
