@@ -232,6 +232,7 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+ window.supabaseClient = supabaseClient;
 
 const courses=[
  {name:"English Language",group:"Open language course",desc:"Grammar, vocabulary, reading, writing, speaking and listening.",icon:"🇬🇧"},
